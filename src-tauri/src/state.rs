@@ -958,7 +958,7 @@ fn http_client() -> SharedHttpClient {
     HTTP.get_or_init(|| {
         let b = HttpBuilder::new().tls_provider(Provider::Rustls(CryptoMode::Ring));
         let b = b.tls_context(bundled_tls());
-        b.build_https()
+        crate::storage::s3_http::limited(b.build_https(), crate::storage::s3_http::QUICK)
     })
     .clone()
 }

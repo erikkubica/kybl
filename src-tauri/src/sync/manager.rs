@@ -270,6 +270,23 @@ fn next_wait(end: RunEnd, fails_in_a_row: u32, interval: Duration) -> Duration {
     }
 }
 
+/// How long a cancelled run gets to stop by itself before it is dropped.
+const STOP_GRACE: Duration = Duration::from_secs(10);
+
+/// `run`'s answer, or None when it is still going `grace` after `cancel` was set (it is dropped).
+async fn unless_stopped<T>(run: impl std::future::Future<Output = T>, cancel: &AtomicBool, grace: Duration) -> Option<T> {
+    let stopped = async {
+        while !cancel.load(Ordering::Relaxed) {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+        tokio::time::sleep(grace).await;
+    };
+    tokio::select! {
+        r = run => Some(r),
+        _ = stopped => None,
+    }
+}
+
 /// Runs one sync of a mapping and reports the outcome.
 async fn run_and_report<R: Runtime>(app: &AppHandle<R>, m: &SyncMapping, full: bool, dirty: Option<HashSet<PathBuf>>, cancel: &Arc<AtomicBool>) -> RunEnd {
     let mgr = app.state::<SyncManager>();
@@ -284,10 +301,18 @@ async fn run_and_report<R: Runtime>(app: &AppHandle<R>, m: &SyncMapping, full: b
         s.done = 0;
         s.total = 0;
     });
-    let result = match m.direction {
-        Direction::Upload => run_upload_dirty(app, m, full, dirty, cancel).await,
-        Direction::Download => run_download(app, m, cancel).await,
-        Direction::Twoway => run_twoway(app, m, full, dirty, cancel).await,
+    let run = async {
+        match m.direction {
+            Direction::Upload => run_upload_dirty(app, m, full, dirty, cancel).await,
+            Direction::Download => run_download(app, m, cancel).await,
+            Direction::Twoway => run_twoway(app, m, full, dirty, cancel).await,
+        }
+    };
+    // a run stops at its next step once cancelled; one stuck in a step that can't see that (a
+    // request with no answer) is dropped after STOP_GRACE, so Pause or a changed setting never
+    // leaves it holding the run lock while the next run waits behind it
+    let Some(result) = unless_stopped(run, cancel, STOP_GRACE).await else {
+        return RunEnd::Ok;
     };
     if cancel.load(Ordering::Relaxed) {
         return RunEnd::Ok;
@@ -402,8 +427,9 @@ pub async fn apply<R: Runtime>(app: &AppHandle<R>, mgr: &SyncManager, m: &SyncMa
         return;
     }
     mgr.update(app, &m.id, |s| {
+        // the worker checks everything as it starts: not "up to date" until that check says so
         if s.state == "paused" {
-            s.state = "idle".into();
+            s.state = "scanning".into();
         }
     });
     let w = spawn_worker(app.clone(), m.clone());
@@ -798,6 +824,29 @@ mod tests {
         assert_eq!(waits, [60, 120, 240, 480, 960, 1920]);
         assert_eq!(next_wait(RunEnd::Failed, 40, day), day, "never past the interval");
         assert_eq!(next_wait(RunEnd::Failed, 1, Duration::from_secs(30)), Duration::from_secs(30));
+    }
+
+    #[tokio::test]
+    async fn a_paused_run_stuck_on_a_request_is_let_go() {
+        let cancel = Arc::new(AtomicBool::new(false));
+        let c = cancel.clone();
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            c.store(true, Ordering::Relaxed);
+        });
+        let started = std::time::Instant::now();
+        let r = unless_stopped(std::future::pending::<()>(), &cancel, Duration::from_millis(50)).await;
+        assert_eq!(r, None);
+        assert!(started.elapsed() < Duration::from_secs(2), "let go soon after the pause, not never");
+    }
+
+    #[tokio::test]
+    async fn a_run_that_stops_by_itself_in_time_still_reports() {
+        let cancel = AtomicBool::new(true);
+        let r = unless_stopped(async { 7 }, &cancel, Duration::from_secs(5)).await;
+        assert_eq!(r, Some(7));
+        let running = AtomicBool::new(false);
+        assert_eq!(unless_stopped(async { 8 }, &running, Duration::ZERO).await, Some(8));
     }
 
     #[test]

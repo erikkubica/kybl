@@ -25,6 +25,7 @@ pub mod name_match;
 pub mod perms;
 pub mod registry;
 pub mod s3;
+pub mod s3_http;
 pub mod s3_stream;
 pub mod sftp;
 pub mod webdav;
