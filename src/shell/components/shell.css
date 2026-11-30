@@ -8,6 +8,9 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  /* a strip above the header for the active pane's accent line (below): every pane has it, so the
+     headers are alike and nothing moves when another pane becomes the active one */
+  padding-top: 3px;
 }
 
 /* ---------------------------------------------------------------- split layout */
