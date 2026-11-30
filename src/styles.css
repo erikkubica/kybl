@@ -413,9 +413,13 @@ code {
 .toolbar {
   display: flex;
   align-items: center;
-  gap: 2px;
-  height: 50px;
-  padding: 0 8px;
+  gap: 1px;
+  height: 38px;
+  padding: 0 6px;
+}
+.toolbar > .icon-btn {
+  width: 26px;
+  height: 26px;
 }
 .toolbar > * {
   flex: none;
@@ -426,8 +430,8 @@ code {
   min-width: 4px;
 }
 /* Back / Forward at the start of a pane's header: narrower than the other buttons */
-.icon-btn.nav-btn {
-  width: 22px;
+.toolbar > .icon-btn.nav-btn {
+  width: 20px;
 }
 .icon-btn.nav-btn + .nav-btn {
   margin-right: 2px;
@@ -436,8 +440,8 @@ code {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   margin: 0 0 0 2px;
 }
