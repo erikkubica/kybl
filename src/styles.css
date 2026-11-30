@@ -437,12 +437,18 @@ code {
 .icon-btn.nav-btn + .nav-btn {
   margin-right: 2px;
 }
+/* the header's connection badge: as tall as the path's steps and the buttons beside it */
+.toolbar .pbadge {
+  width: 26px;
+  height: 26px;
+  font-size: 10.5px;
+}
 .icon-btn.conn-switch {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   padding: 0;
   margin: 0 0 0 2px;
 }

@@ -3,7 +3,7 @@
 
 .term-badge {
   --pc: var(--text);
-  margin: 0 4px 0 2px;
+  margin: 0 4px 0 0;
 }
 /* the badge and connection name: one button that switches the pane to another connection's shell */
 .toolbar > .term-switch {
@@ -12,8 +12,8 @@
   align-items: center;
   min-width: 32px;
   max-width: 230px;
-  height: 30px;
-  padding: 0 2px;
+  height: 26px;
+  padding: 0;
   border: 0;
   border-radius: var(--r);
   background: none;
