@@ -116,24 +116,21 @@ export function PaneStatusBar({ pane }: { pane: Pane }) {
   const totalSize = sumSizes(entries);
   const hereSize = pane.folderSizes.get(prefix);
   const folderOpen = !!pane.profile && pane.bucket != null;
+  const count = `${entries.length.toLocaleString()}${moreOnServer && !filter ? "+" : ""}`;
   return (
     <footer className="statusbar">
       {stale ? (
         <span>Loading…</span>
+      ) : selected.size > 0 ? (
+        // the selection and the folder in one: "2 of 9 selected · 238 KB of 1.2 MB" (Esc clears it)
+        <span className="sel">
+          {selected.size.toLocaleString()} of {count} selected
+          {selectedEntries.some(hasSize) ? ` · ${formatBytes(sumSizes(selectedEntries))}${totalSize > 0 ? ` of ${formatBytes(totalSize)}` : ""}` : ""}
+        </span>
       ) : (
         <span>
-          {entries.length.toLocaleString()}
-          {moreOnServer && !filter ? "+" : ""} {entries.length === 1 && !moreOnServer ? "item" : "items"}
+          {count} {entries.length === 1 && !moreOnServer ? "item" : "items"}
           {totalSize > 0 ? ` · ${formatBytes(totalSize)}` : ""}
-        </span>
-      )}
-      {selected.size > 0 && (
-        <span className="sel">
-          · {selected.size} selected
-          {selectedEntries.some(hasSize) ? ` (${formatBytes(sumSizes(selectedEntries))})` : ""}
-          <button className="sel-clear" onClick={() => sel.clear()} title="Clear selection (Esc)" aria-label="Clear selection">
-            <Icon name="x" size={12} />
-          </button>
         </span>
       )}
       {hereSize && !search && !stale && (

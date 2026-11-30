@@ -113,8 +113,7 @@ Top to bottom (in the full sidebar):
   - Terminal button (Cmd+J): this folder's shell, or a shell on this computer where the pane can't have one.
   - Panes button (menu: split four ways, make same size, move pane, close, close others).
 - **Status bar per pane** (not one for the whole window), shown under the list:
-  - Item count and total size ("+" when the server has more).
-  - Selection count and size, with a clear button.
+  - Item count and total size ("+" when the server has more); with a selection, both in one: "2 of 9 selected · 238 KB of 1.2 MB" (Esc clears it).
   - "Whole folder: X in N objects" (folder size, computed in the background), or "Adding up the folder..." or a failure note.
   - Middle: "Loading the rest of the folder... N so far" with spinner, "Sorted the first N items only", "In order: the first N items. More load as you scroll", and a busy line with a Stop button (long operations).
   - Right end: list, grid and compact switches, then the **info panel** button (see the folder info panel in the File browser section). The grid's tile size is set with Cmd+ / Cmd- or a pinch.
