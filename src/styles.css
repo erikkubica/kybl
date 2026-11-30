@@ -414,8 +414,9 @@ code {
   display: flex;
   align-items: center;
   gap: 1px;
-  height: 38px;
-  padding: 0 6px;
+  /* 38 px of row under the active pane's 3 px accent line (shell.css), kept on every pane so none shifts */
+  height: 41px;
+  padding: 3px 6px 0;
 }
 .toolbar > .icon-btn {
   width: 26px;
