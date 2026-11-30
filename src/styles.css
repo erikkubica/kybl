@@ -5416,6 +5416,11 @@ input[aria-invalid="true"]:focus {
 .side-open:hover {
   background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
+/* the row's gap plus the eject's round padding read as a hole: pull the next mark in, so
+   Open–eject spacing matches eject–edge */
+.side-item > .side-open:not(:last-child) {
+  margin-right: -6px;
+}
 .side-open:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
