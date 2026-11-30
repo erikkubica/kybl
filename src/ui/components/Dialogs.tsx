@@ -44,6 +44,8 @@ const modalsChanged = () => modalWatchers.forEach((f) => f());
  */
 /** How tall a menu or submenu gets before it scrolls (its find field stays on top): a file's or folder's whole menu fits, a long list of connections scrolls; less in a short window. */
 const MENU_MAX_H = 600;
+/** rows that show a ring while their context menu is open */
+const MENU_RING = ".side-item";
 const menuMaxHeight = () => Math.min(MENU_MAX_H, window.innerHeight - 24);
 
 export function useFreeModals(): number {
@@ -647,6 +649,17 @@ export function ContextMenu({
   shownRef.current = shown;
   const rows = found ? found.map((it, i) => ({ it, i })) : findRows(items, q);
   const edge = useScrollEdges(ref, `${pos.x},${pos.y},${pos.maxH},${rows.length}`);
+
+  // the row the menu is for gets a ring while it's open, like Finder's: the row marked or open
+  // next to it doesn't read as the menu's subject
+  useLayoutEffect(() => {
+    const row = document
+      .elementsFromPoint(x, y)
+      .find((el) => !ref.current?.contains(el) && el.matches(MENU_RING))
+      ?.closest(MENU_RING);
+    row?.classList.add("ctx-on");
+    return () => row?.classList.remove("ctx-on");
+  }, [x, y]);
 
   useEffect(() => {
     const el = ref.current;

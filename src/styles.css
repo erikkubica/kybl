@@ -5433,6 +5433,13 @@ input[aria-invalid="true"]:focus {
 .side-item:focus-within > .side-open.on-hover {
   display: inline-block;
 }
+/* the row whose right-click menu is open: a ring (the menu has Open, so no hover Open under it) */
+.side-item.ctx-on {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.side-item.ctx-on > .side-open.on-hover {
+  display: none;
+}
 /* a server that couldn't connect: a dot, the message on hover (the pane has it in full) */
 .side-trouble {
   flex: none;
