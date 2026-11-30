@@ -23,7 +23,6 @@ import { tidyMenu } from "../../desktop/lib/menus";
 import { driveItems } from "../../mount/driveMenu";
 import { findMount } from "../../mount/useMounts";
 import { rootsMode, rootIcon } from "../../connections/lib/roots";
-import { photoMenuItems } from "../components/photoMenu";
 import { tunnelMenuItems } from "../../tunnels/tunnelMenu";
 import { KYBL } from "../../connections/lib/kybl";
 import { connectionMenuItems } from "../../connections/lib/organizeMenu";
@@ -408,7 +407,6 @@ export function useSidebarMenus(h: UseSidebarMenusDeps) {
       // all of this computer is too much to copy in one go: its folders have their own menus
       ...(own ? [] : [{ type: "item" as const, label: "Copy / Move to…", icon: "copy-to" as const, onClick: () => void copyAll() }]),
       ...(own ? [] : driveFor(p, "")),
-      ...photoMenuItems(p, h.dialogs),
       ...tunnelMenuItems(p, h.toast),
       // This Mac is built in, not saved: it stays where it is
       ...(own

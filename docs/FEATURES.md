@@ -69,7 +69,7 @@ Top to bottom (in the full sidebar):
 - Space, or a ⌘/Ctrl- or Shift-click, picks connections to organize; dragging picked or single connections onto a group row files them there; dropping on the "Connections" heading takes them out of a group.
 
 **Context menus in the sidebar**
-- Connection: Sign in again… (if needed); for an SSH connection Open terminal, New terminal, Browse files; Open (a server's single root) or Expand / Collapse; Add to / Remove from favorites (a single-root server); Copy / Move to… (not for This computer); the drive group; Photos in lists; Tunnels ▸ (SFTP); Pin to the top / Unpin; Select to organize; Move to group ▸ (New group…, No group, every group); Edit connection….
+- Connection: Sign in again… (if needed); for an SSH connection Open terminal, New terminal, Browse files; Open (a server's single root) or Expand / Collapse; Add to / Remove from favorites (a single-root server); Copy / Move to… (not for This computer); the drive group; Tunnels ▸ (SFTP); Pin to the top / Unpin; Select to organize; Move to group ▸ (New group…, No group, every group); Edit connection….
 - Bucket, drive root or one of This computer's folders: Open, Add to / Remove from favorites, Copy / Move to…, the drive group (not on This computer), hide or show in the sidebar.
 - Group: Rename group…, Delete group (its connections stay, one level up), Collapse all.
 - A section's Sort button: Sort by with that section's choices.
@@ -381,7 +381,7 @@ Column picker: Name (always on), Size, Modified, Kind, Storage class (S3-compati
 #### Right-click in the sidebar
 | Where | Items |
 |---|---|
-| A connection | "Sign in again…" (when its sign-in expired); for an SSH connection "Open terminal", "New terminal", "Browse files"; Open (a server's single root) or Expand / Collapse; "Add to favorites" / "Remove from favorites" (a single-root server); "Copy / Move to…" (not for This computer), the drive group ("Mount as drive…", see below), "Photos in lists" submenu-style group (As in Settings, Off, Placeholders, Thumbnails, and for remote connections "Share placeholders with other devices"), "Tunnels ▸" (SFTP connections that have saved tunnels, tick marks running ones), then for saved connections: "Pin to the top" / "Unpin", "Select to organize", "Move to group ▸" (New group…, No group, every group, current one ticked) and "Edit connection…". This computer is built in, so it has no group or Edit items. |
+| A connection | "Sign in again…" (when its sign-in expired); for an SSH connection "Open terminal", "New terminal", "Browse files"; Open (a server's single root) or Expand / Collapse; "Add to favorites" / "Remove from favorites" (a single-root server); "Copy / Move to…" (not for This computer), the drive group ("Mount as drive…", see below), "Tunnels ▸" (SFTP connections that have saved tunnels, tick marks running ones), then for saved connections: "Pin to the top" / "Unpin", "Select to organize", "Move to group ▸" (New group…, No group, every group, current one ticked) and "Edit connection…". This computer is built in, so it has no group or Edit items. |
 | A bucket, drive root or one of This computer's folders | Open, Add to favorites / Remove from favorites, Copy / Move to…, the drive group (not on This computer), Hide from the sidebar / Show in the sidebar. |
 | A group folder | Rename group…, Delete group (its connections stay, one level up), Collapse all. |
 | A section heading's button | Sort by, with that section's choices. |
@@ -1537,7 +1537,7 @@ Same Rust backend, separate touch UI. A **tablet or a large window** (at least 9
 | Backup | Photo backup (where the phone has it) |
 | Transfers | **Wi-Fi only**: uploads, downloads and photo previews wait for Wi-Fi |
 | Privacy | **Lock with Face ID** (iOS) or **Lock with fingerprint** (Android). Turning it on prompts once to prove it works; fails with "Set up a screen lock on your phone first" |
-| Photos in lists | Off, Placeholders, Thumbnails (with hint; per-connection override and shared placeholders through the connection's "..." menu) |
+| Photos in lists | Off, Placeholders, Thumbnails (with hint; per-connection override and shared placeholders in the connection's settings (Edit connection…)) |
 | Share links expire after | 1 hour, 24 hours, 7 days |
 | Connections | list with edit and "Add a connection" |
 | Storage | Clear cache |
