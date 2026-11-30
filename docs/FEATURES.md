@@ -312,7 +312,7 @@ In order, top to bottom, in groups divided by lines (like Finder or Explorer). I
 | **Duplicate** (⌘D) | Always. |
 | **Rename…** (F2) or **Rename N items…** | Always. One item opens a name prompt, several open the Batch rename dialog. |
 | separator | |
-| **Copy to ▸** / **Move to ▸** (hints F5 / F6 when several panes are open) | Always. Submenus listing the enclosing folder (one level up: not at the top level or in search results), the other open panes' folders, the places sent to lately (the last 6) and favorites, each with its connection and path, then "Choose folder…" (the destination picker: a tree of every connection, opened at this folder). Where the items already are, and a folder into itself, are left out; Move to also leaves out moves between This computer and a cloud (those only copy). |
+| **Copy to ▸** / **Move to ▸** (hints F5 / F6 when several panes are open) | Always. Submenus listing the other open panes' folders, the places sent to lately (the last 6) and favorites, each with its connection and path, then "Choose folder…" (the destination picker: a tree of every connection, opened at this folder). Where the items already are, and a folder into itself, are left out; Move to also leaves out moves between This computer and a cloud (those only copy). |
 | **Download** (⇧⌘D), or **Download as <format>** | Not on This computer. For a Google Doc, Sheet or Slides the first export is the main item. |
 | **Download as <other format>** | One Google Doc/Sheet/Slides: one item per further export format (for example PDF). |
 | separator | |
@@ -401,8 +401,7 @@ Where: file operations and the dialogs behind them.
 - **Copy / Cut (⌘C / ⌘X)** remember the items and also put their addresses on the system clipboard as text (S3 URIs on S3, full paths on This computer, paths in the root elsewhere), one per line.
 - **Paste (⌘V)** drops into the folder on screen, or into a folder via "Paste into “folder”". A cut is used up only once the move actually ran.
 - Paste works across connections: it takes the same route as dragging or F5/F6. Between two clouds a background job copies (a confirm with a path to edit comes first). Between This computer and a cloud the files are uploaded or downloaded, and the originals always stay (a cut becomes a copy there).
-- **Copy to ▸ / Move to ▸** (item menu) send the selection one level up, to another open pane's folder, a place sent to lately or a favorite, or "Choose folder…" for the destination picker. Folders on the same connection are copied or moved on the spot; anywhere else becomes a background job. **Copy / Move to…** (Keep & sync, and the sidebar's connection and bucket menus) does the same for a whole folder, bucket or connection through the job dialog (it replaced "Copy this folder to…" and "Copy everything to…").
-- One level up is the first place in Copy to ▸ / Move to ▸ ("Enclosing folder").
+- **Copy to ▸ / Move to ▸** (item menu) send the selection to another open pane's folder, a place sent to lately or a favorite, or "Choose folder…" for the destination picker. Folders on the same connection are copied or moved on the spot; anywhere else becomes a background job. **Copy / Move to…** (Keep & sync, and the sidebar's connection and bucket menus) does the same for a whole folder, bucket or connection through the job dialog (it replaced "Copy this folder to…" and "Copy everything to…").
 - Copying into the folder the items are already in duplicates them as "name (1).ext" without asking.
 - Dragging works too (see Drag and drop). On This computer the + menu's Copy files here… and Move files here… bring files in from anywhere on the computer.
 

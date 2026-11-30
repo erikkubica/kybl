@@ -520,17 +520,10 @@ export function useEntryActions(pane: PaneCore, env: PaneEnv) {
       { type: "item", label: "Duplicate", icon: "duplicate", hint: "⌘D", onClick: () => void ops.duplicate(list) },
       { type: "item", label: one ? "Rename…" : `Rename ${list.length} items…`, icon: "edit", hint: "F2", onClick: () => rename(list) },
       sep,
-      // 3. send it elsewhere: Copy to ▸ / Move to ▸ (one level up, the other panes, any folder)
+      // 3. send it elsewhere: Copy to ▸ / Move to ▸ (the other panes, any folder)
       ...(env.extraItemItems?.(list) ?? []),
       // one picker for any folder: this connection's (any bucket or drive), or another connection
       !env.extraItemItems && { type: "item", label: "Copy or move to…", icon: "copy-to", onClick: () => askMove(list, "copy") },
-      // without Copy to ▸ / Move to ▸ (which list the folder above first), one level up on its own
-      !env.extraItemItems && !!prefix && !search && {
-        type: "item",
-        label: `Move to “${destLabel(parentPrefix(prefix), bucket, profile.id)}”`,
-        icon: "arrow-up",
-        onClick: () => ops.relocate(list, parentPrefix(prefix), "move"),
-      },
       !onDisk && { type: "item", label: one && e.native?.exports.length ? `Download as ${e.native.exports[0].label}` : "Download", icon: "download", hint: "⇧⌘D", onClick: () => ops.downloadEntries(list, relBase) },
       // a Google Doc / Sheet / Slides: its other formats (PDF…)
       ...(one ? (e.native?.exports.slice(1) ?? []) : []).map((x) => ({ type: "item" as const, label: `Download as ${x.label}`, icon: "download" as const, onClick: () => ops.downloadEntries([asExport(e, x.ext) ?? e], relBase) })),

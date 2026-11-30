@@ -86,7 +86,7 @@ function rememberSent(l: Loc) {
 }
 
 /** A place Copy to / Move to offers: an open pane's folder, a recent one or a favorite. */
-type Target = { loc: Loc; group: "Enclosing folder" | "Open panes" | "Recent" | "Favorites"; pane?: Pane };
+type Target = { loc: Loc; group: "Open panes" | "Recent" | "Favorites"; pane?: Pane };
 
 export function makeDualActions(get: () => DualContext) {
   const pane = (id: PaneId) => get().pane(id);
@@ -166,7 +166,7 @@ export function makeDualActions(get: () => DualContext) {
     }
   };
 
-  /** Every place `list` from pane `id` can go, grouped: one level up, open panes, recent ones, favorites. */
+  /** Every place `list` from pane `id` can go, grouped: open panes, recent ones, favorites. */
   const targets = (id: PaneId, list: Entry[], mode: "copy" | "move"): Target[] => {
     const c = get();
     const src = pane(id);
@@ -183,8 +183,6 @@ export function makeDualActions(get: () => DualContext) {
       if (mode === "move" && from && crossesDiskAt(from, loc)) return;
       out.push({ loc, group, pane: p });
     };
-    // one level up first (not in search results, whose items sit in folders of their own)
-    if (from?.prefix && !src.ent.search) add({ ...from, prefix: parentPrefix(from.prefix) }, "Enclosing folder");
     for (const p of c.panes) if (p.id !== id && p.here) add(p.here, "Open panes", p);
     for (const l of loadRecent()) add(l, "Recent");
     for (const f of c.settings.favorites) add({ profileId: f.profileId, bucket: f.bucket, prefix: f.prefix }, "Favorites");
@@ -223,7 +221,7 @@ export function makeDualActions(get: () => DualContext) {
       out.push({
         type: "item",
         label: name,
-        icon: t.group === "Enclosing folder" ? "arrow-up" : t.pane ? "dual-pane" : t.group === "Favorites" ? "star" : "clock",
+        icon: t.pane ? "dual-pane" : t.group === "Favorites" ? "star" : "clock",
         detail: [conn, inside !== name ? inside : ""].filter(Boolean).join(" · "),
         onClick: () => sendTo(id, list, mode, t),
       });
