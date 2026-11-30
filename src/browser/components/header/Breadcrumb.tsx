@@ -1,10 +1,11 @@
-import { keys } from "../../ui/lib/osText";
+import { keys } from "../../../ui/lib/osText";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Icon } from "../../ui/components/Icons";
-import type { MenuItem } from "../../ui/components/Dialogs";
-import { useOptionalDialogs } from "../../shell/hooks/useDialogs";
-import { IS_MAC } from "../../ui/lib/pointer";
-import { foldCount, type Crumb } from "../lib/crumbs";
+import { Icon } from "../../../ui/components/Icons";
+import type { MenuItem } from "../../../ui/components/Dialogs";
+import { useOptionalDialogs } from "../../../shell/hooks/useDialogs";
+import { IS_MAC } from "../../../ui/lib/pointer";
+import { foldCount, type Crumb } from "../../lib/crumbs";
+import { Source, type SourceProps } from "./Source";
 
 /**
  * A path (lib/crumbs.ts), fitted to the room it has: every step while they fit, then the ones
@@ -20,24 +21,24 @@ import { foldCount, type Crumb } from "../lib/crumbs";
  * the steps it holds. Keeps the `crumbs can-edit` classes: Go to folder (useEntryActions
  * `askGoTo`) looks for them to open the pane's own bar instead of a dialog.
  */
-export function PathBar({
+export function Breadcrumb({
   crumbs,
   onGoTo,
   goTo,
   after,
   compact = false,
   className = "",
-  lead,
+  source,
 }: {
-  /** the first step as the connection's switcher: its badge before the name, and a click opens the menu */
-  lead?: { badge: ReactNode; title: string; label: string; onClick: (x: number, y: number) => void };
+  /** the first step as the connection's Source pill: its badge before the name, a click its menu */
+  source?: SourceProps;
   /** the steps, the place on screen last */
   crumbs: Crumb[];
   /** typing a path (same rules as Go to folder); without it the last step is plain */
   onGoTo?: (path: string) => void;
   /** the path the field starts with, and its example */
   goTo?: { initial: string; placeholder: string };
-  /** right after the path, in its room (the git branch chip) */
+  /** right after the path, in its room (the git branch chip; a terminal's "following") */
   after?: ReactNode;
   /** narrow bars (phones): the first step shows as its icon once you're further in */
   compact?: boolean;
@@ -147,26 +148,22 @@ export function PathBar({
     const isLast = i === n - 1;
     const first = i === 0;
     const iconOnly = first && iconFirst;
-    if (first && lead)
+    if (first && source)
       return (
         <span key={i} className={`crumb-wrap crumb-root ${isLast ? "crumb-here" : ""}`}>
-          <button
-            type="button"
-            className={`crumb crumb-top crumb-lead ${isLast ? "current" : ""} ${c.muted ? "muted" : ""}`}
-            title={lead.title}
-            aria-label={lead.label}
-            aria-haspopup="menu"
-            data-drop={c.drop}
-            onClick={(e) => lead.onClick(...below(e.currentTarget))}
+          <Source
+            s={source}
+            name={c.label}
+            here={isLast}
+            muted={c.muted}
+            drop={c.drop}
+            onClick={(e) => source.onClick(...below(e.currentTarget))}
             onContextMenu={(e) => {
               e.preventDefault();
               e.stopPropagation();
               if (n > 1) stepsMenu(...below(e.currentTarget), crumbs, true);
             }}
-          >
-            {lead.badge}
-            <span className="crumb-label">{c.label}</span>
-          </button>
+          />
         </span>
       );
     return (
@@ -182,8 +179,11 @@ export function PathBar({
             data-drop={c.drop}
             onClick={(e) => {
               // ⌘-click lists the enclosing folders, as on a Finder window's title
-              if ((IS_MAC ? e.metaKey : e.ctrlKey) || !onGoTo) n > 1 && stepsMenu(...below(e.currentTarget), crumbs, true);
-              else startEdit();
+              if (IS_MAC ? e.metaKey : e.ctrlKey) n > 1 && stepsMenu(...below(e.currentTarget), crumbs, true);
+              else if (onGoTo) startEdit();
+              // a step of its own (a terminal's folder: its files)
+              else if (c.go) c.go();
+              else if (n > 1) stepsMenu(...below(e.currentTarget), crumbs, true);
             }}
             onContextMenu={(e) => {
               e.preventDefault();
@@ -227,8 +227,8 @@ export function PathBar({
         {crumbs.map((c, i) => (
           <span key={i} className="crumb-wrap">
             {i > 0 && sep}
-            <span className={`crumb ${i === n - 1 ? "current" : ""} ${i === 0 && lead ? "crumb-lead" : ""}`}>
-              {i === 0 && lead && lead.badge}
+            <span className={`crumb ${i === n - 1 ? "current" : ""} ${i === 0 && source ? "crumb-lead" : ""}`}>
+              {i === 0 && source && source.badge}
               {i === 0 && iconFirst && c.icon ? <Icon name={c.icon} size={15} /> : <span className="crumb-label">{c.label}</span>}
             </span>
           </span>

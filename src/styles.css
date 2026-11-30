@@ -449,27 +449,11 @@ code {
   height: 26px;
   font-size: 10.5px;
 }
-.icon-btn.conn-switch {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  margin: 0 0 0 2px;
-}
-/* a terminal pane's header: its connection › its folder */
-.toolbar > .conn-sep {
-  display: inline-flex;
-  flex: none;
-  margin: 0 -2px;
-  color: var(--faint);
-}
 /* "…" holds much of what had its own button: its dots as heavy as the other icons' lines */
 .tb-more svg {
   stroke-width: 3;
 }
-/* the path (PathBar.tsx): it takes the row's room and fits its steps into it, folding the ones
+/* the path (header/Breadcrumb.tsx): it takes the row's room and fits its steps into it, folding the ones
    nearest the top into "…"; its own empty part is the pane's grip, like the spacer after it */
 .toolbar > .crumbs.path-bar {
   flex: 1 1 0;
@@ -5687,17 +5671,6 @@ input[type="range"]:focus-visible {
 }
 
 /* the pane's connection badge before its path: picks another connection or bucket for the pane */
-.conn-switch {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-  margin-right: 2px;
-  border-radius: var(--r);
-}
-.conn-switch .pbadge {
-  pointer-events: none;
-}
 /* a drop the pane under the pointer won't take (a terminal on a server) */
 .drop-card.refused {
   border-color: var(--danger);

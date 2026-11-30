@@ -2,7 +2,10 @@ import { keys } from "../../ui/lib/osText";
 import { bringInItems } from "../lib/bringIn";
 import { useRef, type ReactNode, type RefObject } from "react";
 import { Icon } from "../../ui/components/Icons";
-import { PathBar } from "./PathBar";
+import { Header } from "./header/Header";
+import { HistoryNav } from "./header/HistoryNav";
+import { Breadcrumb } from "./header/Breadcrumb";
+import { sourceText } from "./header/Source";
 import type { Crumb } from "../lib/crumbs";
 import { ProviderBadge } from "../../sidebar/Sidebar";
 import type { MenuItem } from "../../ui/components/Dialogs";
@@ -212,32 +215,71 @@ export function Toolbar({
   const searchOpen = !!query || searchActive;
 
   return (
-    <header
-      className={`chrome ${onGrip ? "can-move" : ""}`}
-      // a right-click on the header is its "…" menu, where the pointer is (the path's steps and the
-      // search field keep their own)
-      onContextMenu={(e) => {
-        if ((e.target as Element).closest("input, textarea")) return;
-        e.preventDefault();
-        moreMenuAt(e.clientX, e.clientY);
-      }}
-      onPointerDown={
-        onGrip &&
-        ((e) => {
-          // only the empty part: the header's own padding, the row between its items, the spacer
-          const t = e.target as Element;
-          if (t === e.currentTarget || t.matches(".toolbar, .toolbar > .spacer, .toolbar > .path-bar") || t.closest(".conn-sep")) onGrip(e);
-        })
+    <Header
+      onGrip={onGrip}
+      onMenuAt={moreMenuAt}
+      rowClass={searchOpen ? "search-open" : ""}
+      below={
+        <>
+          {/* the filter row: folded to nothing until ⌘F or the magnifier focuses it, open while a
+              filter or search is on, so it never squeezes the path and buttons above */}
+          <div className={`search-row ${searchOpen ? "open" : ""}`}>
+            <div
+              className="search"
+              onMouseDown={(e) => {
+                if (disabled || (e.target as HTMLElement).closest("input, button")) return;
+                e.preventDefault();
+                searchInput.current?.focus();
+              }}
+            >
+              <Icon name="search" size={14} />
+              <input
+                ref={searchInput}
+                value={query}
+                disabled={disabled}
+                onChange={(e) => onQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter that confirms an input method's composition isn't a search
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing && query.trim()) onSearch(query.trim());
+                  if (e.key === "Escape") {
+                    e.stopPropagation();
+                    onClearSearch();
+                    searchInput.current?.blur();
+                  }
+                  if (e.key === "ArrowDown") {
+                    // hand the keyboard to the list (a blur alone would leave it on the page)
+                    e.preventDefault();
+                    e.currentTarget.closest(".browser-pane")?.querySelector<HTMLElement>("[data-list-focus]")?.focus({ preventScroll: true });
+                    onLeaveDown?.();
+                  }
+                }}
+                placeholder={searchPlaceholder ?? "Filter, ↵ to search subfolders"}
+                aria-label="Filter this folder, or press Return to search its subfolders"
+                spellCheck={false}
+              />
+              {searchExtras}
+              {searchRunning ? (
+                <button className="icon-btn search-stop" onClick={onStopSearch} title="Stop searching" aria-label="Stop searching">
+                  <span className="spinner" />
+                </button>
+              ) : searchOpen ? (
+                <button className="icon-btn" onClick={onClearSearch} aria-label="Clear search">
+                  <Icon name="x" size={12} />
+                </button>
+              ) : null}
+            </div>
+          </div>
+          {working && <div className="progress-line" />}
+        </>
       }
     >
-      <div className={`toolbar ${searchOpen ? "search-open" : ""}`}>
-        {onBack && onForward && <NavButtons onBack={onBack} onForward={onForward} canBack={canBack} canForward={canForward} />}
-        <PathBar
+        {onBack && onForward && <HistoryNav onBack={onBack} onForward={onForward} canBack={canBack} canForward={canForward} />}
+        <Breadcrumb
           crumbs={crumbs.length ? crumbs : [{ label: "No connection", muted: true }]}
           onGoTo={onGoTo}
           goTo={goTo}
           after={afterPath}
-          lead={
+          source={
             onSwitchConnection && {
               // no connection yet: a plain mark, not the S3 badge an unknown kind would fall back to
               badge:
@@ -248,8 +290,8 @@ export function Toolbar({
                 ) : (
                   <ProviderBadge provider={provider} />
                 ),
-              title: connName ? `${connName} · ${switchLabel[0].toLowerCase()}${switchLabel.slice(1)}` : switchLabel,
-              label: connName ? `${connName}, ${switchLabel[0].toLowerCase()}${switchLabel.slice(1)}` : switchLabel,
+              title: sourceText(connName, switchLabel, " · "),
+              label: sourceText(connName, switchLabel, ", "),
               onClick: onSwitchConnection,
             }
           }
@@ -322,70 +364,7 @@ export function Toolbar({
             <Icon name="dual-pane" />
           </button>
         )}
-      </div>
-      {/* the filter row: folded to nothing until ⌘F or the magnifier focuses it, open while a
-          filter or search is on, so it never squeezes the path and buttons above */}
-      <div className={`search-row ${searchOpen ? "open" : ""}`}>
-        <div
-          className="search"
-          onMouseDown={(e) => {
-            if (disabled || (e.target as HTMLElement).closest("input, button")) return;
-            e.preventDefault();
-            searchInput.current?.focus();
-          }}
-        >
-          <Icon name="search" size={14} />
-          <input
-            ref={searchInput}
-            value={query}
-            disabled={disabled}
-            onChange={(e) => onQuery(e.target.value)}
-            onKeyDown={(e) => {
-              // Enter that confirms an input method's composition isn't a search
-              if (e.key === "Enter" && !e.nativeEvent.isComposing && query.trim()) onSearch(query.trim());
-              if (e.key === "Escape") {
-                e.stopPropagation();
-                onClearSearch();
-                searchInput.current?.blur();
-              }
-              if (e.key === "ArrowDown") {
-                // hand the keyboard to the list (a blur alone would leave it on the page)
-                e.preventDefault();
-                e.currentTarget.closest(".browser-pane")?.querySelector<HTMLElement>("[data-list-focus]")?.focus({ preventScroll: true });
-                onLeaveDown?.();
-              }
-            }}
-            placeholder={searchPlaceholder ?? "Filter, ↵ to search subfolders"}
-            aria-label="Filter this folder, or press Return to search its subfolders"
-            spellCheck={false}
-          />
-          {searchExtras}
-          {searchRunning ? (
-            <button className="icon-btn search-stop" onClick={onStopSearch} title="Stop searching" aria-label="Stop searching">
-              <span className="spinner" />
-            </button>
-          ) : searchOpen ? (
-            <button className="icon-btn" onClick={onClearSearch} aria-label="Clear search">
-              <Icon name="x" size={12} />
-            </button>
-          ) : null}
-        </div>
-      </div>
-      {working && <div className="progress-line" />}
-    </header>
+    </Header>
   );
 }
 
-/** Back and Forward, at the start of a pane's header (a file pane's, or a terminal's that files opened over). */
-export function NavButtons({ onBack, onForward, canBack, canForward }: { onBack: () => void; onForward: () => void; canBack: boolean; canForward: boolean }) {
-  return (
-    <>
-      <button type="button" className="icon-btn nav-btn" onClick={onBack} disabled={!canBack} title={keys("Back (⌘[)")} aria-label="Back">
-        <Icon name="arrow-left" size={14} />
-      </button>
-      <button type="button" className="icon-btn nav-btn" onClick={onForward} disabled={!canForward} title={keys("Forward (⌘])")} aria-label="Forward">
-        <Icon name="arrow-right" size={14} />
-      </button>
-    </>
-  );
-}

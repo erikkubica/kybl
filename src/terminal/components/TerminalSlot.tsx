@@ -8,7 +8,9 @@ import "./terminal.css";
 import { lazy, Suspense, type CSSProperties } from "react";
 import { Icon } from "../../ui/components/Icons";
 import type { MenuItem } from "../../ui/components/Dialogs";
-import { NavButtons } from "../../browser/components/Toolbar";
+import { Header } from "../../browser/components/header/Header";
+import { HistoryNav } from "../../browser/components/header/HistoryNav";
+import { Breadcrumb } from "../../browser/components/header/Breadcrumb";
 import type { PaneId } from "../../browser/types";
 import { terminalAction, type TermSpec } from "../api";
 
@@ -90,78 +92,56 @@ export function TerminalSlot(p: TerminalSlotProps) {
       onFocusCapture={p.onActivate}
       style={p.style}
     >
-      <header
-        className={`chrome ${p.onGrip ? "can-move" : ""}`}
-        // a right-click on the header is its "…" menu, where the pointer is
-        onContextMenu={(e) => {
-          e.preventDefault();
-          moreAt(e.clientX, e.clientY);
-        }}
-        onPointerDown={
-          p.onGrip &&
-          ((e) => {
-            const t = e.target as Element;
-            if (t === e.currentTarget || t.matches(".toolbar, .toolbar > .spacer, .term-path, .conn-sep")) p.onGrip!(e);
-          })
-        }
-      >
-        <div className="toolbar">
-          {p.onForward && <NavButtons onBack={() => {}} onForward={p.onForward} canBack={false} canForward />}
-          <button
-            type="button"
-            className="term-switch"
-            onClick={(e) => {
-              const r = e.currentTarget.getBoundingClientRect();
-              p.onSwitch(r.left, r.bottom + 4);
-            }}
-            title={`${p.connName} · switch connection`}
-            aria-label={`${p.connName}, switch connection`}
-            aria-haspopup="menu"
-          >
-            <span className="pbadge term-badge" aria-hidden>
-              <Icon name="terminal" size={12} />
-            </span>
-            <span className="term-conn">{p.connName}</span>
-          </button>
-          <span className="conn-sep" aria-hidden>
-            <Icon name="chevron" size={12} />
-          </span>
-          <span className="term-path" title={p.path}>
-            {p.path}
-          </span>
-          {p.follow && (
-            <span
-              className={`term-follow ${p.note ? "off" : ""}`}
-              title={
-                p.note
-                  ? "Kybl types into a shell only while it waits at its prompt. It follows again on the next folder change."
-                  : "Goes wherever the folder of the pane it opened from goes"
-              }
-            >
-              {p.note ?? "following"}
-            </span>
-          )}
-          <div className="spacer" />
-          <button className="icon-btn" onClick={p.onFolders} title={`Folders on ${p.connName}`} aria-label={`Folders on ${p.connName}`}>
-            <Icon name="folder" />
-          </button>
-          <button
-            className="icon-btn"
-            onClick={(e) => {
-              const r = e.currentTarget.getBoundingClientRect();
-              p.onPanes(r.left, r.bottom + 4);
-            }}
-            title="Split or arrange panes"
-            aria-label="Split or arrange panes"
-            aria-haspopup="menu"
-          >
-            <Icon name="dual-pane" />
-          </button>
-          <button className="icon-btn" onClick={more} title="Terminal actions" aria-label="Terminal actions" aria-haspopup="menu">
-            <Icon name="more" />
-          </button>
-        </div>
-      </header>
+      <Header onGrip={p.onGrip} onMenuAt={moreAt}>
+        {p.onForward && <HistoryNav onBack={() => {}} onForward={p.onForward} canBack={false} canForward />}
+        <Breadcrumb
+          // its folder: a click shows that folder's files (as the folder button does)
+          crumbs={[{ label: p.connName }, { label: p.path, go: p.onFolders }]}
+          source={{
+            badge: (
+              <span className="pbadge term-badge" aria-hidden>
+                <Icon name="terminal" size={12} />
+              </span>
+            ),
+            title: `${p.connName} · switch connection`,
+            label: `${p.connName}, switch connection`,
+            onClick: p.onSwitch,
+          }}
+          after={
+            p.follow && (
+              <span
+                className={`term-follow ${p.note ? "off" : ""}`}
+                title={
+                  p.note
+                    ? "Kybl types into a shell only while it waits at its prompt. It follows again on the next folder change."
+                    : "Goes wherever the folder of the pane it opened from goes"
+                }
+              >
+                {p.note ?? "following"}
+              </span>
+            )
+          }
+        />
+        <div className="spacer" />
+        <button className="icon-btn" onClick={p.onFolders} title={`Folders on ${p.connName}`} aria-label={`Folders on ${p.connName}`}>
+          <Icon name="folder" />
+        </button>
+        <button
+          className="icon-btn"
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            p.onPanes(r.left, r.bottom + 4);
+          }}
+          title="Split or arrange panes"
+          aria-label="Split or arrange panes"
+          aria-haspopup="menu"
+        >
+          <Icon name="dual-pane" />
+        </button>
+        <button className="icon-btn" onClick={more} title="Terminal actions" aria-label="Terminal actions" aria-haspopup="menu">
+          <Icon name="more" />
+        </button>
+      </Header>
       <div className="content term-content">
         <Suspense fallback={null}>
           <TermView spec={spec} onToggle={p.onToggle} />

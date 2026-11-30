@@ -28,7 +28,7 @@ import { PreviewPane } from "../viewers/components/PreviewPane";
 import { FileIcon } from "../browser/components/list/FileIcon";
 import { useUpdates } from "../updates/updates";
 import { UpdateBanner } from "../updates/UpdateBanner";
-import { PathBar } from "../browser/components/PathBar";
+import { Breadcrumb } from "../browser/components/header/Breadcrumb";
 import { folderCrumbs } from "../browser/lib/crumbs";
 import { canThumb, retryFailedThumbs, thumbsPaused } from "../thumbs/thumbs";
 import { isPlaceholderIndex, useFolderPlaceholders } from "../thumbs/thumbhash";
@@ -1073,7 +1073,7 @@ export default function MobileApp() {
             </button>
           )}
           <div className="m-bar-path">
-            <PathBar
+            <Breadcrumb
               compact={!wide}
               crumbs={[
                 { label: rootLabel(loc.profileId, loc.bucket), icon: rootIcon(loc.profileId, loc.bucket), go: () => go({ ...loc, prefix: "" }, "out"), drop: "" },

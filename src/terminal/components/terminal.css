@@ -1,53 +1,10 @@
-/* Terminal panes (TerminalSlot.tsx, TermView.tsx). The header reuses the file pane's .chrome and
-   .toolbar; the terminal fills the rest on the app's own background. */
+/* Terminal panes (TerminalSlot.tsx, TermView.tsx). The header is the file pane's (browser/components/header); the terminal fills the rest on the app's own background. */
 
 .term-badge {
   --pc: var(--text);
-  margin: 0 4px 0 0;
-}
-/* the badge and connection name: one button that switches the pane to another connection's shell */
-.toolbar > .term-switch {
-  display: inline-flex;
-  flex: 0 1000 auto;
-  align-items: center;
-  min-width: 32px;
-  max-width: 230px;
-  height: 26px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r);
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.toolbar > .term-switch:hover {
-  background: var(--hover);
-}
-.term-switch > * {
-  pointer-events: none;
-}
-.term-switch > .term-conn {
-  min-width: 24px;
-  max-width: 200px;
-  overflow: hidden;
-  padding: 0 4px;
-  color: var(--dim);
-  font-size: 13px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.toolbar > .term-path {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  padding: 0 4px;
-  font: 12.5px var(--mono);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 /* "Follow the folder above" is on: a quiet word, and why when it didn't */
-.toolbar > .term-follow {
+.term-follow {
   flex: none;
   padding: 1px 6px;
   border-radius: 999px;
@@ -56,7 +13,7 @@
   color: var(--faint);
   white-space: nowrap;
 }
-.toolbar > .term-follow.off {
+.term-follow.off {
   color: var(--warn, var(--dim));
 }
 .term-content {

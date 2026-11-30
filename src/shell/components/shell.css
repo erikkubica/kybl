@@ -494,7 +494,7 @@
 .chrome.can-move {
   cursor: grab;
 }
-.chrome.can-move .toolbar > :not(.spacer, .conn-sep) {
+.chrome.can-move .toolbar > :not(.spacer) {
   cursor: default;
 }
 body.pane-dragging,
