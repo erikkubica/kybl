@@ -637,7 +637,7 @@
       <ul>
         <li><b>Open a folder</b>: double-click it, or select it and press <kbd>↵</kbd> or <kbd>⌘O</kbd>. In list view, the <b>..</b> row at the top goes up.</li>
         <li><b>Go up one level</b>: <kbd>⌘↑</kbd>, <kbd>Backspace</kbd>, or click the enclosing folder in the path. At the top of an archive, <kbd>⌘↑</kbd> goes back to the folder the archive is in, with the archive selected.</li>
-        <li><b>Back and forward</b>: the arrows at the start of each pane's header, <kbd>⌘[</kbd> and <kbd>⌘]</kbd>, or your mouse's side buttons. Each pane remembers its last 100 places. Open something from the sidebar while a terminal pane is active and it opens in that pane instead; the terminal keeps running behind it, and going back past the first place brings it back (forward goes to the files again).</li>
+        <li><b>Back and forward</b>: the arrows at the start of each pane's header, <kbd>⌘[</kbd> and <kbd>⌘]</kbd>, or your mouse's side buttons. Each pane remembers its last 100 places. Open something from the sidebar while a terminal pane is active and it opens in that pane instead; the terminal keeps running behind it, and going back past the first place brings it back (forward goes to the files again). If a program is running in the terminal (Claude, a build, a server), Kybl asks first and offers to open it in a pane beside the terminal.</li>
         <li><b>Go to the connection's top</b>: click the connection name in the toolbar. On a connection with buckets or places (S3, This computer, Google Drive, OneDrive) it lists them; on a server with one root it opens that root's top. Inside an archive it takes you out to the connection the archive is on.</li>
         <li><b>Switch connection or bucket in this pane</b>: click the connection's name (with its badge) at the start of the path. It lists every connection with its buckets, and <b>All buckets</b> on top goes to this connection's list of buckets.</li>
       </ul>
@@ -1075,7 +1075,7 @@
 
       <h3 id="open-terminal">Open a terminal</h3>
       <ul>
-        <li>Press <kbd>⌘J</kbd> or <kbd>⌃`</kbd>. A terminal opens below the active pane, in the same folder. Press it again to go back and forth between the terminal and its file pane.</li>
+        <li>Press <kbd>⌘J</kbd> or <kbd>⌃`</kbd>. A new terminal opens below the active pane, in the same folder, each time (or click <b>Terminal</b> in the pane's status bar). In a terminal, press it to go back to the file pane you used last.</li>
         <li>Or right-click a folder and choose <b>Open in terminal</b>, or right-click empty space and choose <b>Open terminal here</b>.</li>
         <li>On an <b>SFTP</b> connection the terminal is an SSH session on that server, signed in with the connection's details.</li>
         <li>On <b>This computer</b> it runs your login shell. On Windows you can choose PowerShell, Command Prompt, WSL or Git Bash under <b>Terminal shell</b> in <a href="#settings-general">Settings → General</a>.</li>
@@ -1705,7 +1705,7 @@
           <tr><td class="k"><kbd>Tab</kbd></td><td>Switch pane</td></tr>
           <tr><td class="k"><kbd>⇧⌘S</kbd></td><td>Swap panes</td></tr>
           <tr><td class="k"><kbd>F3</kbd> <kbd>F5</kbd> <kbd>F6</kbd> <kbd>F7</kbd> <kbd>F8</kbd></td><td>With several panes: Quick Look, copy to other pane, move to other pane, new folder, delete</td></tr>
-          <tr><td class="k"><kbd>⌘J</kbd> or <kbd>⌃`</kbd></td><td>Open a terminal below the pane, or go back and forth to it</td></tr>
+          <tr><td class="k"><kbd>⌘J</kbd> or <kbd>⌃`</kbd></td><td>Open a new terminal below the pane; in a terminal, back to the files</td></tr>
           <tr><td class="k"><kbd>⌘T</kbd></td><td>New workspace</td></tr>
           <tr><td class="k"><kbd>⌃Tab</kbd> / <kbd>⌃⇧Tab</kbd></td><td>Next / previous workspace (also <kbd>⇧⌘]</kbd> / <kbd>⇧⌘[</kbd>)</td></tr>
           <tr><td class="k"><kbd>⌥⌘1</kbd> … <kbd>⌥⌘8</kbd>, <kbd>⌥⌘9</kbd></td><td>Go to workspace 1 to 8, or the last one</td></tr>

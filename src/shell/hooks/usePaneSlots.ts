@@ -22,6 +22,7 @@ import { isShellConn } from "../../connections/lib/kinds";
 import { forgetPlacesOf } from "../../palette/lib/recent";
 import { clearAuthNeeded } from "../../connections/lib/authNeeded";
 import { api, errMessage } from "../../core/api";
+import { terminalBusy } from "../../terminal/api";
 import { splitDavUrl } from "../../connections/lib/serverHost";
 import { loadExpanded, useConnections } from "./useConnections";
 import { useDialogs } from "./useDialogs";
@@ -225,18 +226,34 @@ export function usePaneSlots(s: UsePaneSlotsDeps) {
     s.setActiveId(s.fileId);
   };
   /**
-   * Opens something "here" (sidebar, favorites, ⌘K, Activity): in the active pane. A terminal
-   * there steps aside (its shell keeps running) and Back past the new place brings it back;
-   * otherwise it opens in the file pane used last.
+   * Opens something "here" (sidebar, favorites, ⌘K, Activity): in the active pane. An idle
+   * terminal there steps aside (its shell keeps running) and Back past the new place brings it
+   * back; one running a program (Claude, a build, a server) asks first and offers a pane beside it,
+   * so a click never hides it by accident. Otherwise it opens in the file pane used last.
    */
   const openHere = (run: (pane: Pane) => void) => {
     const id = s.activeId;
-    if (s.term.stepAside(id)) {
-      const p = slot(id);
-      // the slot's places from before it was a terminal aren't this pane's: Back goes to the terminal
-      p.history.load(null, null);
-      run(p);
-      requestAnimationFrame(() => focusPaneList(id));
+    const t = s.term.terms[id];
+    if (t) {
+      void terminalBusy(t.sid).then(async (busy) => {
+        if (busy) {
+          const ok = await s.dialogs.confirm({
+            title: "A program is running in this terminal",
+            message: "Opening it here would cover the terminal. Open it in a pane beside the terminal instead, so the program stays in view.",
+            label: "Open beside it",
+            icon: "terminal",
+          });
+          if (ok) s.late.split("row", id, false, (fresh) => run(slot(fresh)), true);
+          return;
+        }
+        // the slot changed meanwhile (closed, another terminal): nothing to cover
+        if (!s.term.stepAside(id)) return;
+        const p = slot(id);
+        // the slot's places from before it was a terminal aren't this pane's: Back goes to the terminal
+        p.history.load(null, null);
+        run(p);
+        requestAnimationFrame(() => focusPaneList(id));
+      });
       return;
     }
     if (s.fileId != null) {

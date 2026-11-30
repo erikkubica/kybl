@@ -166,12 +166,12 @@ export function usePaneSplits(deps: UsePaneSplitsDeps) {
       icon: "alert",
       message: <p>{busy === 1 ? "Closing ends it, and what the terminal has printed is gone." : "Closing ends them, and what the terminals have printed is gone."}</p>,
     });
-  /** the terminals' sessions among panes `of` on screen */
-  const sidsOf = (of: PaneId[]) => of.map((x) => deps.term.terms[x]?.sid);
+  /** the terminals' sessions among panes `of` on screen, shown or kept behind files opened over them */
+  const sidsOf = (of: PaneId[]) => of.flatMap((x) => [deps.term.terms[x]?.sid, deps.term.behind(x)?.sid]);
   /** the terminals' sessions in workspace `wsId` */
   const wsSids = (wsId: string) => {
     const l = deps.late.layoutOf(wsId);
-    return wsId === deps.ws.active ? sidsOf(leaves(l.tree)) : leaves(l.tree).map((x) => l.panes[x]?.term?.sid);
+    return wsId === deps.ws.active ? sidsOf(leaves(l.tree)) : leaves(l.tree).flatMap((x) => [l.panes[x]?.term?.sid, l.panes[x]?.behind?.sid]);
   };
   /** the latest close steps, for after a confirm (by then this render's values are old) */
   const paneLater = useRef({ close: (_id: PaneId): boolean => false, closeOthers: (_id: PaneId) => {}, takeFromLive: (_id: PaneId) => {} });
@@ -181,9 +181,9 @@ export function usePaneSplits(deps: UsePaneSplitsDeps) {
    */
   const close = (id: PaneId = deps.activeId) => {
     if (!closePane(treeRef.current, id)) return false;
-    const sid = deps.term.terms[id]?.sid;
-    if (!sid) return closeNow(id);
-    void okToEndShells([sid], "Close terminal").then((ok) => ok && paneLater.current.close(id));
+    const sids = sidsOf([id]);
+    if (!sids.some(Boolean)) return closeNow(id);
+    void okToEndShells(sids, deps.term.terms[id] ? "Close terminal" : "Close pane").then((ok) => ok && paneLater.current.close(id));
     return true;
   };
   const closeOthers = (id: PaneId = deps.activeId) => {

@@ -295,14 +295,15 @@ export function useTerminalPanes(initial: Layout) {
     return made;
   };
 
-  /** ⌘J or ⌃`: from a file pane to its terminal (opening one below it the first time), from a terminal back to its file pane. */
+  /** ⌘J or ⌃`: from a file pane, a new terminal below it in its folder; from a terminal, back to the file pane used last. */
   const toggle = () => {
     const h = host.current;
     if (!h) return;
     const ts = termsRef.current;
     const cur = ts[h.activeId];
     if (cur) {
-      const back = cur.from && h.ids.includes(cur.from) && !ts[cur.from] ? cur.from : h.fileId;
+      // the file pane used last (a terminal belongs to no pane)
+      const back = h.fileId;
       if (back) {
         h.setActive(back);
         h.focus(back);
@@ -313,20 +314,13 @@ export function useTerminalPanes(initial: Layout) {
   };
 
   /**
-   * The terminal for file pane `id`: to the one it already has, else a new one below it, in its
-   * folder where a shell can run there, else on this computer (FTP, a cloud, nothing open yet), so
-   * a terminal is always one key or click away.
+   * A new terminal below file pane `id`, a pane of its own: in its folder where a shell can run
+   * there, else on this computer (FTP, a cloud, nothing open yet), so a terminal is always one key
+   * or click away.
    */
   const openFor = (id: PaneId) => {
     const h = host.current;
     if (!h) return;
-    const ts = termsRef.current;
-    const mine = h.ids.find((x) => ts[x]?.from === id);
-    if (mine) {
-      h.setActive(mine);
-      h.focus(mine);
-      return;
-    }
     const here = h.slot(id).here;
     if (here && canTerminal(profileOf(here.profileId))) open(id);
     else void openLocal(id);
