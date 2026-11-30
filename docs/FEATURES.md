@@ -64,7 +64,7 @@ Top to bottom (in the full sidebar):
 **What a click does.** A remote connection, bucket, drive or favorite is marked with an **Open** button on a click; a double click, Enter or the button opens it in the active pane, and into an empty pane a click opens at once. This computer's folders (and favorites on it) open on one click. A connection with buckets or drives (S3, Kybl Storage, Google Drive, OneDrive) folds open and shut with its own caret and never opens itself; each bucket row is its own place. A connection with a single root (FTP, SFTP, WebDAV, Dropbox, Azure, Google Cloud Storage) is one row that opens directly. An SSH connection opens as a terminal on the server (see 4.10). Dragging items onto a bucket row moves or copies them there.
 
 **Row details**
-- Per-bucket actions: hide or show a bucket in the sidebar (eye icon), "show hidden" reveal, New bucket (Kybl Storage), Open bucket by name (S3).
+- Per-bucket actions: hide or show a bucket in the sidebar (its right-click menu), "show hidden" reveal, New bucket (Kybl Storage), Open bucket by name (S3).
 - Badges: a provider monogram per connection (Kybl uses its own mark, This Mac a device icon; FTP, SSH, DAV and SFTP marks are smaller). A "Kybl's access to this account ended. Sign in again" badge on cloud-drive or Kybl connections whose access was revoked. A tunnel badge on SFTP connections. A drive badge on mounted connections or buckets (opens a drive menu). A red dot with the message on hover on a server that could not connect.
 - Space, or a ⌘/Ctrl- or Shift-click, picks connections to organize; dragging picked or single connections onto a group row files them there; dropping on the "Connections" heading takes them out of a group.
 

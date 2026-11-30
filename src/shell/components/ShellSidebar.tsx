@@ -106,7 +106,6 @@ export function ShellSidebar({ active, activeRef, askBucketName, askNewBucket, a
             onOpenBucketByName={(p) => askBucketName(p)}
             onNewBucket={(p) => askNewBucket(p)}
             hiddenBuckets={conns.hiddenBuckets}
-            onHideBucket={conns.setBucketHidden}
             onReconnect={(p) => setConnDialog({ profile: p, reconnect: true })}
             authNeeded={authNeeded}
             onSignInAgain={(p) => setConnDialog({ profile: p, reconnect: true })}

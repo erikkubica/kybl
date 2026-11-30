@@ -377,7 +377,6 @@ export function Sidebar({
   onOpenBucketByName,
   onNewBucket,
   hiddenBuckets,
-  onHideBucket,
   onReconnect,
   favorites,
   onOpenFavorite,
@@ -435,7 +434,6 @@ export function Sidebar({
   onNewBucket: (p: Profile) => void;
   /** buckets left out of the list, per connection */
   hiddenBuckets: Record<string, string[]>;
-  onHideBucket: (p: Profile, bucket: string, hide: boolean) => void;
   onReconnect: (p: Profile) => void;
   /** pinned places, listed above the connections */
   favorites?: Favorite[];
@@ -647,7 +645,6 @@ export function Sidebar({
       onSelectBucket={onSelectBucket}
       onOpenBucketByName={onOpenBucketByName}
       onNewBucket={onNewBucket}
-      onHideBucket={onHideBucket}
       onReconnect={onReconnect}
       onSignInAgain={onSignInAgain}
       onConnectionMenu={onConnectionMenu}
@@ -828,7 +825,6 @@ export function Sidebar({
                 }
                 rootLabel={rootLabel}
                 onSelectBucket={onSelectBucket}
-                onHideBucket={onHideBucket}
                 onBucketMenu={onBucketMenu}
                 mounts={mounts}
                 onDriveMenu={onDriveMenu}
@@ -966,7 +962,6 @@ function DeviceRoots({
   onReveal,
   rootLabel,
   onSelectBucket,
-  onHideBucket,
   onBucketMenu,
   mounts = [],
   onDriveMenu,
@@ -983,7 +978,6 @@ function DeviceRoots({
   onReveal: () => void;
   rootLabel: (profileId: string, root: string) => string;
   onSelectBucket: (p: Profile, b: string) => void;
-  onHideBucket: (p: Profile, bucket: string, hide: boolean) => void;
   onBucketMenu?(p: Profile, bucket: string, x: number, y: number): void;
   mounts?: MountInfo[];
   onDriveMenu?(m: MountInfo, x: number, y: number): void;
@@ -1020,18 +1014,6 @@ function DeviceRoots({
           >
             <Icon name={ico} size={14} />
             <span className="side-label">{rootLabel(p.id, b)}</span>
-            <button
-              className="icon-btn side-hide"
-              onClick={(e) => {
-                e.stopPropagation();
-                onHideBucket(p, b, !isHidden);
-              }}
-              onKeyDown={(e) => e.stopPropagation()}
-              title={isHidden ? "Show in the sidebar" : "Hide from the sidebar"}
-              aria-label={isHidden ? `Show ${rootLabel(p.id, b)} in the sidebar` : `Hide ${rootLabel(p.id, b)} from the sidebar`}
-            >
-              <Icon name={isHidden ? "eye" : "eye-off"} size={13} />
-            </button>
             <DriveBadge m={findMount(mounts, p.id, b, "")} onMenu={onDriveMenu} />
           </div>
         );
@@ -1070,7 +1052,6 @@ function SidebarConnection({
   onSelectBucket,
   onOpenBucketByName,
   onNewBucket,
-  onHideBucket,
   onReconnect,
   onSignInAgain,
   onConnectionMenu,
@@ -1099,7 +1080,6 @@ function SidebarConnection({
   onSelectBucket: (p: Profile, b: string) => void;
   onOpenBucketByName: (p: Profile) => void;
   onNewBucket: (p: Profile) => void;
-  onHideBucket: (p: Profile, bucket: string, hide: boolean) => void;
   onReconnect: (p: Profile) => void;
   onSignInAgain?: (p: Profile) => void;
   onConnectionMenu?(p: Profile, x: number, y: number): void;
@@ -1255,18 +1235,6 @@ function SidebarConnection({
                   {rootLabel(p.id, b)}
                 </span>
                 {!!choice && !paneEmpty && !here && <OpenButton onOpen={openIt} shown={marked} />}
-                <button
-                  className="icon-btn side-hide"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onHideBucket(p, b, !isHidden);
-                  }}
-                  onKeyDown={(e) => e.stopPropagation()}
-                  title={isHidden ? "Show in the sidebar" : "Hide from the sidebar"}
-                  aria-label={isHidden ? `Show ${rootLabel(p.id, b)} in the sidebar` : `Hide ${rootLabel(p.id, b)} from the sidebar`}
-                >
-                  <Icon name={isHidden ? "eye" : "eye-off"} size={13} />
-                </button>
                 <DriveBadge m={findMount(mounts, p.id, b, "")} onMenu={onDriveMenu} />
               </div>
             );
