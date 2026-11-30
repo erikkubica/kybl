@@ -429,9 +429,23 @@ code {
   align-self: stretch;
   min-width: 4px;
 }
-/* Back / Forward at the start of a pane's header (the same 26 px as its other buttons and the badge) */
-.icon-btn.nav-btn + .nav-btn {
-  margin-right: 2px;
+/* Back / Forward at the start of a pane's header: one joined control, as tall as the other buttons */
+.toolbar > .nav-group {
+  display: inline-flex;
+  align-items: stretch;
+  height: 26px;
+  margin-right: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+}
+.nav-group > .icon-btn.nav-btn {
+  width: 24px;
+  height: 100%;
+  border-radius: 0;
+}
+.nav-group > .nav-btn + .nav-btn {
+  border-left: 1px solid var(--border);
 }
 /* the path's first step with the connection's badge: one pill that opens the switcher */
 .path-bar .crumb.crumb-lead {
