@@ -5400,19 +5400,25 @@ input[aria-invalid="true"]:focus {
   background: var(--hover);
   box-shadow: inset 0 0 0 1px var(--border-strong);
 }
+/* quiet like the eject mark beside it: accent text, no fill until hovered */
 .side-open {
   flex: none;
   height: 20px;
-  padding: 0 8px;
+  padding: 0 7px;
   border: 0;
-  border-radius: var(--r-sm);
-  background: var(--accent-solid);
-  color: #fff;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--accent);
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 500;
+  cursor: pointer;
 }
 .side-open:hover {
-  background: var(--accent-solid-hover);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.side-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 /* on a row that waits for Open: there on hover (or keyboard focus), kept while the row is marked */
 .side-open.on-hover {
