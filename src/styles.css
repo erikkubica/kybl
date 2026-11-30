@@ -235,41 +235,6 @@ code {
 .side-item:hover {
   background: var(--hover);
 }
-.side-item.conn {
-  height: 34px;
-  padding-left: 6px;
-  font-weight: 500;
-}
-.side-item.conn.active {
-  font-weight: 600;
-}
-/* buckets sit flush under their connection, Finder-style: the icon in the badge's column, the
-   name in line with the connection's name. No tree line, no extra indent. */
-.side-item.sub {
-  height: 28px;
-  padding-left: 6px;
-  color: var(--text);
-}
-.side-item.sub svg {
-  color: var(--faint);
-  flex: none;
-  margin: 0 4px;
-}
-.side-item.sub:hover {
-  color: var(--text);
-}
-.side-item.sub.selected {
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 600;
-}
-.side-item.sub.selected svg {
-  color: var(--accent);
-}
-.side-item.link,
-.side-item.link svg {
-  color: var(--faint);
-}
 .side-label {
   flex: 1;
   min-width: 0;
@@ -281,9 +246,6 @@ code {
   color: var(--faint);
   flex: none;
   transition: transform 0.18s var(--ease), opacity 0.12s;
-}
-.side-item.conn.open .side-caret {
-  transform: rotate(90deg);
 }
 /* the caret of a connection with buckets: its own button, always there (a click on the row folds too) */
 .side-caret-btn {
@@ -315,15 +277,11 @@ code {
 .side-item .side-hide:focus-visible {
   display: inline-grid;
 }
-.side-item.is-hidden .side-label,
-.side-item.is-hidden > svg:first-child {
-  opacity: 0.45;
-}
 .bucket-list {
   margin: 1px 0 8px;
 }
 .side-note {
-  margin: 4px 8px 6px 37px;
+  margin: 4px 8px 6px 36px;
   font-size: 11.5px;
   line-height: 1.35;
   color: var(--faint);
@@ -5123,19 +5081,6 @@ input[aria-invalid="true"]:focus {
 .fav-list {
   margin-bottom: 6px;
 }
-.side-item.fav-row {
-  height: 28px;
-  padding-left: 6px;
-}
-.side-item.fav-row svg {
-  flex: none;
-  margin: 0 4px;
-  color: var(--accent);
-}
-.side-item.fav-row .side-hide svg {
-  margin: 0;
-  color: var(--faint);
-}
 .side-item.fav-row[aria-disabled="true"] {
   cursor: default;
 }
@@ -5338,47 +5283,6 @@ input[aria-invalid="true"]:focus {
   color: var(--faint);
 }
 
-/* groups: a folder row, its connections a step in */
-.side-item.group-row {
-  height: 30px;
-  padding-left: 6px;
-  color: var(--text);
-}
-.group-ico {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  flex: none;
-  color: var(--faint);
-}
-.group-row.open .group-ico {
-  color: var(--dim);
-}
-.side-item.group-row .side-caret {
-  margin-left: 2px;
-}
-.side-item.group-row.open .side-caret {
-  transform: rotate(90deg);
-}
-/* group and kind rows keep their caret on hover (there is no edit button to make room for) */
-.side-item.group-row:hover .side-caret,
-.side-item.group-row:focus-within .side-caret,
-.side-item.kind-row:hover .side-caret,
-.side-item.kind-row:focus-within .side-caret {
-  display: inline-block;
-}
-.side-item.kind-row .side-caret {
-  margin-left: 2px;
-}
-.group-row.holds-active .side-label,
-.group-row.holds-active .group-ico,
-.kind-row.holds-active .side-label {
-  color: var(--accent);
-}
-.group-row.holds-active .side-label {
-  font-weight: 600;
-}
 /* a kind section ("FTP"): its servers a step in, like a group's */
 .kind-body {
   padding-left: 12px;
@@ -5390,11 +5294,6 @@ input[aria-invalid="true"]:focus {
   margin-bottom: 4px;
 }
 
-/* where am I: the connection in the pane in use. A server (one root) is the place itself; a
-   connection with buckets shows the bucket selected beneath and the name in the accent colour */
-.side-item.conn.active .side-label {
-  color: var(--accent);
-}
 /* a place clicked once: marked (a double click, ↵ or its menu's Open opens it) */
 .side-item.chosen {
   background: var(--hover);
@@ -5411,12 +5310,6 @@ input[aria-invalid="true"]:focus {
   height: 7px;
   border-radius: 50%;
   background: var(--danger, #e5484d);
-}
-.side-item.conn.selected {
-  background: var(--accent-soft);
-}
-.side-item.conn.selected:hover {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 body.dragging-items .bucket-row.drop-target {
@@ -5667,9 +5560,6 @@ input[type="range"]:focus-visible {
   flex: none;
   color: var(--faint);
 }
-.side-item.conn.picked {
-  background: var(--accent-soft, color-mix(in srgb, var(--accent) 16%, transparent));
-}
 .side-picked {
   display: flex;
   align-items: center;
@@ -5687,15 +5577,9 @@ input[type="range"]:focus-visible {
   font-weight: 600;
   white-space: nowrap;
 }
-.side-item.group-row.drop-over,
 .side-head.drop-over {
   background: var(--accent-solid);
   color: #fff;
-}
-.side-item.group-row.drop-over .group-ico,
-.side-item.group-row.drop-over .side-label,
-.side-item.group-row.drop-over .side-count {
-  color: inherit;
 }
 .dragging-conn,
 .dragging-conn * {
@@ -6069,28 +5953,93 @@ body.info-resizing * {
   gap: 5px;
 }
 
-/* ---------------------------------------------------------------- sidebar: one left edge */
-/* Every row's leading mark starts where a connection's badge does (and the headings and the find
-   field's glass with it); the names all start one column further, wherever the mark is narrower. */
-.side-item.sub > svg:first-child,
-.side-item.fav-row > svg:first-child {
+/* ---------------------------------------------------------------- sidebar rows (SideRow) */
+/* One row for everything in the sidebar. Level 1: a connection, a group, a kind of server. Level 2:
+   what's in one (a bucket, a folder, a favorite, "New bucket"). Every lead, a badge or an icon, sits
+   centred in the same 22px column, so the icons line up down the whole list and the names all start
+   one column on. A step in per nesting level comes from the body the rows sit in, not the row. */
+.side-row {
+  gap: 8px;
+  padding: 0 8px 0 6px;
+}
+.side-row.lv-1 {
+  height: 32px;
+  font-weight: 500;
+}
+.side-row.lv-2 {
+  height: 28px;
+}
+.side-lead {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  color: var(--faint);
+}
+.side-lead > svg {
   width: 16px;
   height: 16px;
-  margin: 0 6px 0 0;
 }
-.group-ico {
-  place-items: center start;
+.side-row.lead-accent .side-lead {
+  color: var(--accent);
 }
-.group-ico svg {
-  width: 16px;
-  height: 16px;
+.side-row.foldable.open .side-lead {
+  color: var(--dim);
+}
+.side-row .side-caret {
+  margin-left: 2px;
+}
+.side-row.open .side-caret {
+  transform: rotate(90deg);
+}
+.side-row.link {
+  color: var(--faint);
+}
+.side-row.is-hidden .side-label,
+.side-row.is-hidden .side-lead {
+  opacity: 0.45;
+}
+.side-row[aria-disabled="true"] {
+  cursor: default;
+}
+/* where am I: the place the pane in use shows, highlighted; the connection holding the bucket on
+   screen, and a group folded shut over it, with the name in the accent colour */
+.side-row.selected {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.side-row.selected:hover {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.side-row.selected .side-lead,
+.side-row.selected .drive-badge {
+  color: var(--accent);
+}
+.side-row.active,
+.side-row.holds-active {
+  font-weight: 600;
+}
+.side-row.active .side-label,
+.side-row.holds-active .side-label,
+.side-row.holds-active .side-lead {
+  color: var(--accent);
+}
+.side-row.picked {
+  background: var(--accent-soft);
+}
+.side-row.drop-over {
+  background: var(--accent-solid);
+  color: #fff;
+}
+.side-row.drop-over .side-lead,
+.side-row.drop-over .side-label,
+.side-row.drop-over .side-count {
+  color: inherit;
 }
 .side-head.sect .side-head-fold {
   padding-left: 2px;
-}
-/* a connection's buckets (and its "New bucket" / "Open bucket by name"): centered under its badge */
-.bucket-list > .side-item.sub > svg:first-child {
-  margin: 0 3px;
 }
 
 /* Windows 11 scheme (schemes.ts): Windows' own corners (4px on controls, 8px on flyouts and

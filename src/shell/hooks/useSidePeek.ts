@@ -41,7 +41,7 @@ export function useSidePeek(folded: boolean, menuUp: () => boolean) {
   const clicked = useCallback(
     (e: MouseEvent) => {
       const t = e.target as Element;
-      if (t.closest(".side-item.sub, .fav-row, .side-item.conn.single, .side-toggle, .recent-row, .find-row")) close();
+      if (t.closest(".side-row.lv-2, .side-row.conn.single, .side-toggle, .recent-row, .find-row")) close();
     },
     [close],
   );

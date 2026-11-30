@@ -289,13 +289,6 @@
 /* ---------------------------------------------------------------- sidebar: one-root connections */
 /* a server's one root has no row of its own: the connection row is the place, highlighted like a
    bucket row while it's on screen */
-.side-item.conn.selected {
-  background: var(--accent-soft);
-  color: var(--accent);
-}
-.side-item.conn.single {
-  margin-bottom: 2px;
-}
 
 /* ---------------------------------------------------------------- "Sign in again" (sidebar, home) */
 .auth-badge {

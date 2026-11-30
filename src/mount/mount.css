@@ -66,13 +66,6 @@
   background: var(--hover);
   color: var(--text);
 }
-.side-item.sub .drive-badge svg {
-  margin: 0;
-  color: inherit;
-}
-.side-item.sub.selected .drive-badge {
-  color: var(--accent);
-}
 .drive-badge.error {
   color: var(--warn);
 }

@@ -16,6 +16,9 @@ import { driveBadgeTitle } from "../mount/driveMenu";
 import { TunnelBadge } from "../tunnels/TunnelBadge";
 import { keys } from "../ui/lib/osText";
 import { useConnectionDrag } from "./useConnectionDrag";
+import { onActivate, placeActions, type Choice } from "./rowActions";
+import { SideGroup, SideRow } from "./components/SideRow";
+import { SideNavSection } from "./components/SideNavSection";
 import { isDevice } from "../connections/lib/organize";
 import type { MenuItem } from "../ui/components/Dialogs";
 import { SORT_CHOICES, sortConnections, sortFavorites, sortTree, useSideSort, type SideSection } from "./sideSort";
@@ -54,34 +57,6 @@ export function ProviderBadge({ provider, large }: { provider: string | undefine
 
 const NO_PICKS = new Set<string>();
 
-const onActivate = (fn: () => void) => (e: React.KeyboardEvent) => {
-  if (e.target !== e.currentTarget) return;
-  if (e.key === "Enter" || e.key === " ") {
-    e.preventDefault();
-    fn();
-  }
-};
-
-/**
- * What a click does in the sidebar, for connections and places alike (buckets, this computer's
- * folders, favorites): it only marks the row, so a stray click never replaces what
- * the pane shows; a double click, ↵ or the menu's Open opens it, and into an empty pane a click opens at once.
- */
-type Choice = { chosen: string | null; choose: (key: string) => void; paneEmpty: boolean };
-/**
- * a place row's click and ↵; `showing`: the pane shows it already (nothing to do); `local`: on this
- * computer, which opens on a click (nothing to connect to, nothing lost)
- */
-function placeProps(c: Choice, key: string, open: () => void, showing: boolean, local = false) {
-  return {
-    onClick: (e: React.MouseEvent) => {
-      if (showing) return;
-      if (e.detail > 1 || c.paneEmpty || local) return open();
-      c.choose(key);
-    },
-    onKeyDown: onActivate(() => !showing && open()),
-  };
-}
 /**
  * A place that is mounted as a drive: a small eject mark at the row's end, like a disk in
  * Finder's sidebar (a warning while it can't mount). A click opens the drive's menu.
@@ -164,37 +139,35 @@ function FindResults({
         <span className="side-count">↩ opens</span>
       </div>
       {found.map((f, i) => (
-        <div
+        <SideRow
           key={f.p.id}
+          level={1}
           id={`side-find-${f.p.id}`}
-          className={`side-item find-row ${i === cursor ? "cursor" : ""} ${f.p.id === activeId ? "active" : ""}`}
+          className={`find-row ${i === cursor ? "cursor" : ""}`}
+          flags={{ active: f.p.id === activeId }}
           role="option"
+          tabIndex={undefined}
           aria-selected={i === cursor}
           // the field keeps the keyboard; a click opens without taking it
           onMouseDown={(e) => e.preventDefault()}
           onMouseMove={() => i !== cursor && onHover(i)}
           onClick={() => onOpen(f.p)}
-          onContextMenu={
-            onConnectionMenu &&
-            ((e) => {
-              e.preventDefault();
-              onConnectionMenu(f.p, e.clientX, e.clientY);
-            })
-          }
+          menu={onConnectionMenu && ((x, y) => onConnectionMenu(f.p, x, y))}
           title={builtIn(f.p) ? f.p.name : `${f.p.name} · ${addressOf(f.p)}`}
-        >
-          <ConnBadge p={f.p} own={builtIn(f.p)} />
-          <span className="find-text">
-            <span className="find-name">
-              <Marked text={f.p.name} hits={f.nameHits} />
-            </span>
-            {f.detail && (
-              <span className="find-detail">
-                <Marked text={f.detail} hits={f.detailHits} />
+          lead={<ConnBadge p={f.p} own={builtIn(f.p)} />}
+          label={
+            <span className="find-text">
+              <span className="find-name">
+                <Marked text={f.p.name} hits={f.nameHits} />
               </span>
-            )}
-          </span>
-        </div>
+              {f.detail && (
+                <span className="find-detail">
+                  <Marked text={f.detail} hits={f.detailHits} />
+                </span>
+              )}
+            </span>
+          }
+        />
       ))}
     </div>
   );
@@ -222,14 +195,6 @@ function GroupBody({ node, depth, ctx, renderConnection }: { node: GroupNode; de
   return <>{[groups, items]}</>;
 }
 
-/** Arrow keys fold a row open and shut; Enter and Space toggle it. */
-const foldKeys = (open: boolean, toggle: () => void) => (e: React.KeyboardEvent) => {
-  if (e.target !== e.currentTarget) return;
-  if (e.key === "ArrowRight" && !open) (e.preventDefault(), toggle());
-  else if (e.key === "ArrowLeft" && open) (e.preventDefault(), toggle());
-  else onActivate(toggle)(e);
-};
-
 /**
  * The servers of one kind ("FTP", "SFTP", "WebDAV"): a row like a connection's that folds open on
  * its connections instead of buckets, groups and all.
@@ -250,37 +215,25 @@ function KindSectionRow({
   const toggle = () => ctx.onToggle(section.key);
   const n = section.tree.count;
   return (
-    <div className="side-group kind-section" role="group" aria-label={section.label}>
-      <div
-        className={`side-item conn kind-row ${open ? "open" : ""} ${holdsActive ? "holds-active" : ""}`}
-        onClick={toggle}
-        onKeyDown={foldKeys(open, toggle)}
-        onContextMenu={
-          onMenu &&
-          ((e) => {
-            e.preventDefault();
-            onMenu(section, e.clientX, e.clientY);
-          })
-        }
-        role="button"
-        tabIndex={0}
-        aria-expanded={open}
-        aria-label={`${section.label}, ${plural(n, "connection")}`}
-        title={holdsActive ? `${section.label}: the connection on screen is in here` : `${n} ${section.label} ${n === 1 ? "connection" : "connections"}`}
-      >
-        <ProviderBadge provider={section.kind} />
-        <span className="side-label">{section.label}</span>
-        <span className="side-count" aria-hidden="true">
-          {n}
-        </span>
-        <Icon name="chevron" size={13} className="side-caret" />
-      </div>
-      {open && (
-        <div className="kind-body">
-          <GroupBody node={section.tree} depth={0} ctx={ctx} renderConnection={renderConnection} />
-        </div>
-      )}
-    </div>
+    <SideGroup
+      name={section.label}
+      bodyClass="kind-body"
+      row={{
+        level: 1,
+        className: "kind-row",
+        fold: { open, toggle },
+        flags: { holdsActive },
+        onClick: toggle,
+        menu: onMenu && ((x, y) => onMenu(section, x, y)),
+        "aria-label": `${section.label}, ${plural(n, "connection")}`,
+        title: holdsActive ? `${section.label}: the connection on screen is in here` : `${n} ${section.label} ${n === 1 ? "connection" : "connections"}`,
+        lead: <ProviderBadge provider={section.kind} />,
+        label: section.label,
+        count: n,
+      }}
+    >
+      <GroupBody node={section.tree} depth={0} ctx={ctx} renderConnection={renderConnection} />
+    </SideGroup>
   );
 }
 
@@ -291,42 +244,27 @@ function GroupRow({ node, depth, ctx, renderConnection }: { node: GroupNode; dep
   const holdsActive = !open && ctx.activeGroup !== null && (ctx.activeGroup === node.path || ctx.activeGroup.startsWith(`${node.path}/`));
   const toggle = () => ctx.onToggle(key);
   return (
-    <div className="side-group" role="group" aria-label={node.name}>
-      <div
-        className={`side-item group-row ${open ? "open" : ""} ${holdsActive ? "holds-active" : ""} ${!node.virtual && ctx.dropOver === node.path ? "drop-over" : ""}`}
+    <SideGroup
+      name={node.name}
+      bodyClass="group-body"
+      row={{
+        level: 1,
+        className: "group-row",
+        fold: { open, toggle },
+        flags: { holdsActive, dropOver: !node.virtual && ctx.dropOver === node.path },
         // connections dragged here are filed in this group (useConnectionDrag)
-        {...(node.virtual ? {} : { "data-conn-drop": node.path })}
-        onClick={toggle}
-        onKeyDown={foldKeys(open, toggle)}
-        onContextMenu={
-          ctx.onMenu && !node.virtual
-            ? (e) => {
-                e.preventDefault();
-                ctx.onMenu!(node.path, ctx.scope, e.clientX, e.clientY);
-              }
-            : undefined
-        }
-        role="button"
-        tabIndex={0}
-        aria-expanded={open}
-        aria-label={`${node.name}, ${node.count} ${node.count === 1 ? "connection" : "connections"}`}
-        title={holdsActive ? `${groupLabel(node.virtual ? node.name : node.path)}: the connection on screen is in here` : groupLabel(node.virtual ? node.name : node.path)}
-      >
-        <span className="group-ico" aria-hidden="true">
-          <Icon name="folder" size={15} />
-        </span>
-        <span className="side-label">{node.name}</span>
-        <span className="side-count" aria-hidden="true">
-          {node.count}
-        </span>
-        <Icon name="chevron" size={13} className="side-caret" />
-      </div>
-      {open && (
-        <div className="group-body">
-          <GroupBody node={node} depth={depth + 1} ctx={ctx} renderConnection={renderConnection} />
-        </div>
-      )}
-    </div>
+        ...(node.virtual ? {} : { "data-conn-drop": node.path }),
+        onClick: toggle,
+        menu: ctx.onMenu && !node.virtual ? (x, y) => ctx.onMenu!(node.path, ctx.scope, x, y) : undefined,
+        "aria-label": `${node.name}, ${node.count} ${node.count === 1 ? "connection" : "connections"}`,
+        title: holdsActive ? `${groupLabel(node.virtual ? node.name : node.path)}: the connection on screen is in here` : groupLabel(node.virtual ? node.name : node.path),
+        lead: <Icon name="folder" size={16} />,
+        label: node.name,
+        count: node.count,
+      }}
+    >
+      <GroupBody node={node} depth={depth + 1} ctx={ctx} renderConnection={renderConnection} />
+    </SideGroup>
   );
 }
 
@@ -739,30 +677,27 @@ export function Sidebar({
         ) : (
           <>
         {sortedFavorites.length > 0 && (
-          <div className="fav-list">
-            <SideHead title="Favorites" section="favorites" side={side} onSort={sortMenu} />
-            {!side.folded.has("favorites") &&
-              sortedFavorites.map((f) => {
-                const p = profiles.find((x) => x.id === f.profileId);
-                // a server's one root ("") is the connection itself: no second name for it
-                const where = [p?.name ?? "Removed connection", ...(f.bucket === "" ? [] : [rootLabel(f.profileId, f.bucket)]), ...f.prefix.split("/").filter(Boolean)].join(" › ");
-                const open = () => p && onOpenFavorite?.(f);
-                const key = `f:${f.profileId}|${f.bucket}|${f.prefix}`;
-                const local = !!p && isDevice(p);
-                const marked = chosenId === key && !paneEmpty && !local;
-                return (
-                  <div
-                    key={key}
-                    className={`side-item fav-row ${p ? "" : "is-hidden"} ${marked ? "chosen" : ""}`}
-                    {...placeProps(choice, key, open, false, local)}
-                    role="button"
-                    tabIndex={0}
-                    aria-disabled={!p || undefined}
-                    title={p ? where : `${where}. The connection for this favorite was removed.`}
-                  >
-                    <Icon name={f.prefix ? "folder" : rootIcon(f.profileId, f.bucket)} size={14} />
-                    <span className="side-label">{f.name}</span>
-                    {onRemoveFavorite && (
+          <SideNavSection className="fav-list" title="Favorites" section="favorites" side={side} onSort={sortMenu}>
+            {sortedFavorites.map((f) => {
+              const p = profiles.find((x) => x.id === f.profileId);
+              // a server's one root ("") is the connection itself: no second name for it
+              const where = [p?.name ?? "Removed connection", ...(f.bucket === "" ? [] : [rootLabel(f.profileId, f.bucket)]), ...f.prefix.split("/").filter(Boolean)].join(" › ");
+              const open = () => p && onOpenFavorite?.(f);
+              const key = `f:${f.profileId}|${f.bucket}|${f.prefix}`;
+              const local = !!p && isDevice(p);
+              return (
+                <SideRow
+                  key={key}
+                  level={2}
+                  className="fav-row"
+                  flags={{ accent: true, dim: !p, chosen: chosenId === key && !paneEmpty && !local }}
+                  {...placeActions(choice, key, open, false, local)}
+                  aria-disabled={!p || undefined}
+                  title={p ? where : `${where}. The connection for this favorite was removed.`}
+                  lead={<Icon name={f.prefix ? "folder" : rootIcon(f.profileId, f.bucket)} size={16} />}
+                  label={f.name}
+                  marks={
+                    onRemoveFavorite && (
                       <button
                         className="icon-btn side-hide"
                         onClick={(e) => {
@@ -775,77 +710,71 @@ export function Sidebar({
                       >
                         <Icon name="x" size={12} />
                       </button>
-                    )}
-                  </div>
-                );
-              })}
-          </div>
+                    )
+                  }
+                />
+              );
+            })}
+          </SideNavSection>
         )}
         {device && (
-          <div className="device-list">
-            <SideHead
-              title={device.name}
-              section="device"
-              side={side}
-              onSort={sortMenu}
-              onContextMenu={onConnectionMenu && ((x, y) => onConnectionMenu(device, x, y))}
+          <SideNavSection
+            className="device-list"
+            title={device.name}
+            section="device"
+            side={side}
+            onSort={sortMenu}
+            onContextMenu={onConnectionMenu && ((x, y) => onConnectionMenu(device, x, y))}
+          >
+            <DeviceRoots
+              p={device}
+              roots={deviceRoots}
+              list={deviceList}
+              active={device.id === activeId}
+              bucket={bucket}
+              hidden={hiddenBuckets[device.id]}
+              revealing={showHidden.has(device.id)}
+              onReveal={() =>
+                setShowHidden((cur) => {
+                  const next = new Set(cur);
+                  if (!next.delete(device.id)) next.add(device.id);
+                  return next;
+                })
+              }
+              rootLabel={rootLabel}
+              onSelectBucket={onSelectBucket}
+              onBucketMenu={onBucketMenu}
+              mounts={mounts}
+              onDriveMenu={onDriveMenu}
+              choice={choice}
             />
-            {!side.folded.has("device") && (
-              <DeviceRoots
-                p={device}
-                roots={deviceRoots}
-                list={deviceList}
-                active={device.id === activeId}
-                bucket={bucket}
-                hidden={hiddenBuckets[device.id]}
-                revealing={showHidden.has(device.id)}
-                onReveal={() =>
-                  setShowHidden((cur) => {
-                    const next = new Set(cur);
-                    if (!next.delete(device.id)) next.add(device.id);
-                    return next;
-                  })
-                }
-                rootLabel={rootLabel}
-                onSelectBucket={onSelectBucket}
-                onBucketMenu={onBucketMenu}
-                mounts={mounts}
-                onDriveMenu={onDriveMenu}
-                choice={choice}
-              />
-            )}
-          </div>
+          </SideNavSection>
         )}
         {(tree.groups.length > 0 || layout.sections.length > 0) && (
-          <div className="groups-list">
-            <SideHead title="Groups" count={tree.groups.length} section="groups" side={side} onSort={sortMenu} />
-            {!side.folded.has("groups") && (
-              <>
-                {layout.sections.map((s) => (
-                  <KindSectionRow key={s.key} section={s} ctx={ctxFor(s.key)} onMenu={onSectionMenu} renderConnection={renderConnection} />
-                ))}
-                {tree.groups.map((g) => (
-                  <GroupRow key={g.path} node={g} depth={0} ctx={topCtx} renderConnection={renderConnection} />
-                ))}
-              </>
-            )}
-          </div>
+          <SideNavSection className="groups-list" title="Groups" count={tree.groups.length} section="groups" side={side} onSort={sortMenu}>
+            {layout.sections.map((s) => (
+              <KindSectionRow key={s.key} section={s} ctx={ctxFor(s.key)} onMenu={onSectionMenu} renderConnection={renderConnection} />
+            ))}
+            {tree.groups.map((g) => (
+              <GroupRow key={g.path} node={g} depth={0} ctx={topCtx} renderConnection={renderConnection} />
+            ))}
+          </SideNavSection>
         )}
         {(loose.length > 0 || tree.groups.length > 0) && (
-          <div className="loose-list">
-            <SideHead
-              title="Connections"
-              count={many ? loose.length : undefined}
-              section="connections"
-              side={side}
-              onSort={sortMenu}
-              // dropping connections on this heading takes them out of their group
-              dropOver={drag.over === ""}
-              drop={!!onMoveToGroup}
-            />
-            {!side.folded.has("connections") && loose.map(renderConnection)}
-            {!side.folded.has("connections") && !loose.length && <p className="side-note">Every connection is in a group.</p>}
-          </div>
+          <SideNavSection
+            className="loose-list"
+            title="Connections"
+            count={many ? loose.length : undefined}
+            section="connections"
+            side={side}
+            onSort={sortMenu}
+            // dropping connections on this heading takes them out of their group
+            dropOver={drag.over === ""}
+            drop={!!onMoveToGroup}
+          >
+            {loose.map(renderConnection)}
+            {!loose.length && <p className="side-note">Every connection is in a group.</p>}
+          </SideNavSection>
         )}
           </>
         )}
@@ -873,63 +802,6 @@ export function Sidebar({
         </button>
       </div>
     </aside>
-  );
-}
-
-/**
- * A section's heading: its name folds it shut, its button orders it (Favorites, This Mac, Groups,
- * Connections). The Connections heading also takes dropped connections out of their group.
- */
-function SideHead({
-  title,
-  count,
-  section,
-  side,
-  onSort,
-  onContextMenu,
-  dropOver,
-  drop,
-}: {
-  title: string;
-  count?: number;
-  section: SideSection;
-  side: ReturnType<typeof useSideSort>;
-  onSort: (k: SideSection, x: number, y: number) => void;
-  onContextMenu?: (x: number, y: number) => void;
-  dropOver?: boolean;
-  drop?: boolean;
-}) {
-  const shut = side.folded.has(section);
-  return (
-    <div
-      className={`side-head sect ${dropOver ? "drop-over" : ""} ${shut ? "shut" : ""}`}
-      {...(drop ? { "data-conn-drop": "" } : {})}
-      onContextMenu={
-        onContextMenu &&
-        ((e) => {
-          e.preventDefault();
-          onContextMenu(e.clientX, e.clientY);
-        })
-      }
-    >
-      <button type="button" className="side-head-fold" aria-expanded={!shut} onClick={() => side.fold(section)} title={shut ? `Show ${title}` : `Fold ${title} shut`}>
-        <span>{title}</span>
-        {count != null && <span className="side-count">{count}</span>}
-        <Icon name="chevron" size={10} className="side-head-chev" />
-      </button>
-      <button
-        type="button"
-        className="icon-btn side-head-sort"
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          onSort(section, Math.round(r.left), Math.round(r.bottom + 2));
-        }}
-        title={`Sort ${title}`}
-        aria-label={`Sort ${title}`}
-      >
-        <Icon name="sort" size={12} />
-      </button>
-    </div>
   );
 }
 
@@ -977,36 +849,24 @@ function DeviceRoots({
         if (isHidden && !revealing && !here) return null;
         const key = `b:${p.id}|${b}`;
         return (
-          <div
+          <SideRow
             key={b}
-            className={`side-item sub bucket-row device-row ${here ? "selected" : ""} ${isHidden ? "is-hidden" : ""}`}
-            {...placeProps(choice, key, () => onSelectBucket(p, b), here, true)}
-            role="button"
-            tabIndex={0}
+            level={2}
+            className="bucket-row device-row"
+            flags={{ selected: here, dim: isHidden }}
+            {...placeActions(choice, key, () => onSelectBucket(p, b), here, true)}
             aria-current={here}
             data-drop-bucket={b}
             data-drop-profile={p.id}
             title={b}
-            onContextMenu={
-              onBucketMenu &&
-              ((e) => {
-                e.preventDefault();
-                onBucketMenu(p, b, e.clientX, e.clientY);
-              })
-            }
-          >
-            <Icon name={ico} size={14} />
-            <span className="side-label">{rootLabel(p.id, b)}</span>
-            <DriveBadge m={findMount(mounts, p.id, b, "")} onMenu={onDriveMenu} />
-          </div>
+            menu={onBucketMenu && ((x, y) => onBucketMenu(p, b, x, y))}
+            lead={<Icon name={ico} size={16} />}
+            label={rootLabel(p.id, b)}
+            marks={<DriveBadge m={findMount(mounts, p.id, b, "")} onMenu={onDriveMenu} />}
+          />
         );
       })}
-      {hiddenHere.length > 0 && (
-        <button className="side-item sub link" onClick={onReveal}>
-          <Icon name={revealing ? "eye-off" : "eye"} size={14} />
-          <span className="side-label">{revealing ? "Done choosing" : `${hiddenHere.length} hidden`}</span>
-        </button>
-      )}
+      {hiddenHere.length > 0 && <RevealRow n={hiddenHere.length} revealing={revealing} onReveal={onReveal} />}
       {list?.loading && !roots.length && <p className="side-note">Loading…</p>}
       {list?.note && <p className="side-note">{list.note}</p>}
     </>
@@ -1107,45 +967,87 @@ function SidebarConnection({
   // the error a server gave, as a dot with the message on hover (the pane says it in full)
   const trouble = single && active && list?.note && !list.names.length ? list.note : null;
   const rootIco = rootIcon(p.id);
-  return (
-    <div>
-      <div
-        className={`side-item conn ${open && !single ? "open" : ""} ${active ? "active" : ""} ${here ? "selected" : ""} ${single ? "single" : ""} ${picked ? "picked" : ""} ${chosen && asks ? "chosen" : ""}`}
-        {...dragProps}
-        onClick={click}
-        // Space picks (or lets go of) this connection while any are picked; Enter still opens it
-        onKeyDown={(e) => {
-          if (pickMode && onPick && !own && e.key === " " && e.target === e.currentTarget) {
-            e.preventDefault();
-            return onPick(p);
-          }
-          if (!single && e.target === e.currentTarget && (e.key === "ArrowRight" ? !open : e.key === "ArrowLeft" && open)) {
-            e.preventDefault();
-            return onFold(p);
-          }
-          onActivate(() => (single ? !here && open_() : onFold(p)))(e);
-        }}
-        role="button"
-        tabIndex={0}
-        aria-expanded={single ? undefined : open}
-        aria-current={here || undefined}
-        aria-label={p.name}
-        title={trouble ?? (own ? undefined : addressOf(p) + (asks ? " · double-click to open" : ""))}
-        data-conn-row={p.id}
-        onContextMenu={
-          onConnectionMenu &&
-          ((e) => {
-            e.preventDefault();
-            onConnectionMenu(p, e.clientX, e.clientY);
-          })
-        }
-        // a server's one root takes dropped items at its top level, like a bucket row
-        {...(single ? { "data-drop-bucket": "", "data-drop-profile": p.id } : {})}
-      >
-        <ConnBadge p={p} own={own} />
-        <span className="side-label" title={p.cloud?.accountEmail && p.cloud.accountEmail !== p.name ? `${p.name} · ${p.cloud.accountEmail}` : undefined}>
-          {p.name}
-        </span>
+  // buckets and the like, after the hidden ones' row: notes, then "New bucket" / "Open bucket by name"
+  const buckets = (
+    <>
+      {list?.names.map((b) => {
+        const here = active && b === bucket;
+        const isHidden = hidden.has(b);
+        // the bucket on screen stays listed even when hidden, so you can see where you are
+        if (isHidden && !revealing && !here) return null;
+        const key = `b:${p.id}|${b}`;
+        const openIt = () => onSelectBucket(p, b);
+        return (
+          <SideRow
+            key={b}
+            level={2}
+            className="bucket-row"
+            flags={{ selected: here, dim: isHidden, chosen: !!choice && choice.chosen === key && !paneEmpty && !here }}
+            {...(choice ? placeActions(choice, key, openIt, here) : { onClick: openIt, onKeyDown: onActivate(openIt) })}
+            aria-current={here}
+            // the list's drag (useItemDrag) drops items here: at the bucket's top level
+            data-drop-bucket={b}
+            data-drop-profile={p.id}
+            menu={onBucketMenu && ((x, y) => onBucketMenu(p, b, x, y))}
+            lead={<Icon name={rootIco} size={16} />}
+            label={rootLabel(p.id, b)}
+            labelTitle={own ? b : undefined}
+            marks={<DriveBadge m={findMount(mounts, p.id, b, "")} onMenu={onDriveMenu} />}
+          />
+        );
+      })}
+      {hiddenHere.length > 0 && <RevealRow n={hiddenHere.length} revealing={revealing} onReveal={onReveal} />}
+      {list?.loading && !list.names.length && <p className="side-note">{own || mode === "drives" ? "Loading…" : "Loading buckets…"}</p>}
+      {list?.note && (
+        <p className="side-note">
+          {list.note}
+          {list.reconnect && (
+            <>
+              {" "}
+              <button className="link-btn" onClick={() => onReconnect(p)}>
+                Connect again
+              </button>
+            </>
+          )}
+        </p>
+      )}
+      {canCreate ? (
+        <SideRow as="button" level={2} flags={{ link: true }} onClick={() => onNewBucket(p)} lead={<Icon name="plus" size={16} />} label="New bucket" />
+      ) : (
+        canOpenByName && <SideRow as="button" level={2} flags={{ link: true }} onClick={() => onOpenBucketByName(p)} lead={<Icon name="plus" size={16} />} label="Open bucket by name" />
+      )}
+    </>
+  );
+  const row = {
+    level: 1 as const,
+    className: single ? "conn single" : "conn",
+    flags: { active: active && !single, selected: here, picked, chosen: chosen && asks },
+    ...dragProps,
+    onClick: click,
+    // Space picks (or lets go of) this connection while any are picked; Enter still opens it
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (pickMode && onPick && !own && e.key === " " && e.target === e.currentTarget) {
+        e.preventDefault();
+        return onPick(p);
+      }
+      if (!single && e.target === e.currentTarget && (e.key === "ArrowRight" ? !open : e.key === "ArrowLeft" && open)) {
+        e.preventDefault();
+        return onFold(p);
+      }
+      onActivate(() => (single ? !here && open_() : onFold(p)))(e);
+    },
+    "aria-current": here || undefined,
+    "aria-label": p.name,
+    title: trouble ?? (own ? undefined : addressOf(p) + (asks ? " · double-click to open" : "")),
+    "data-conn-row": p.id,
+    menu: onConnectionMenu && ((x: number, y: number) => onConnectionMenu(p, x, y)),
+    // a server's one root takes dropped items at its top level, like a bucket row
+    ...(single ? { "data-drop-bucket": "", "data-drop-profile": p.id } : {}),
+    lead: <ConnBadge p={p} own={own} />,
+    label: p.name,
+    labelTitle: p.cloud?.accountEmail && p.cloud.accountEmail !== p.name ? `${p.name} · ${p.cloud.accountEmail}` : undefined,
+    marks: (
+      <>
         {p.pinned && <Icon name="pin" size={11} className="pin-mark" />}
         {/* before the marks after it, so they stay put when it appears */}
         <DriveBadge m={findMount(mounts, p.id, "", "")} onMenu={onDriveMenu} />
@@ -1166,97 +1068,20 @@ function SidebarConnection({
           </button>
         )}
         {trouble && <span className="side-trouble" role="img" aria-label={`Couldn't connect: ${trouble}`} />}
-        {!single && (
-          <button
-            type="button"
-            className="side-caret-btn"
-            tabIndex={-1}
-            onClick={(e) => {
-              e.stopPropagation();
-              onFold(p);
-            }}
-            onDoubleClick={(e) => e.stopPropagation()}
-            title={open ? "Fold shut" : "Show its buckets"}
-            aria-hidden="true"
-          >
-            <Icon name="chevron" size={13} className="side-caret" />
-          </button>
-        )}
-      </div>
-      {open && !single && (
-        <div className="bucket-list">
-          {list?.names.map((b) => {
-            const here = active && b === bucket;
-            const isHidden = hidden.has(b);
-            // the bucket on screen stays listed even when hidden, so you can see where you are
-            if (isHidden && !revealing && !here) return null;
-            const key = `b:${p.id}|${b}`;
-            const marked = !!choice && choice.chosen === key && !paneEmpty && !here;
-            const openIt = () => onSelectBucket(p, b);
-            return (
-              <div
-                key={b}
-                className={`side-item sub bucket-row ${here ? "selected" : ""} ${isHidden ? "is-hidden" : ""} ${marked ? "chosen" : ""}`}
-                {...(choice ? placeProps(choice, key, openIt, here) : { onClick: openIt, onKeyDown: onActivate(openIt) })}
-                role="button"
-                tabIndex={0}
-                aria-current={here}
-                // the list's drag (useItemDrag) drops items here: at the bucket's top level
-                data-drop-bucket={b}
-                data-drop-profile={p.id}
-                onContextMenu={
-                  onBucketMenu &&
-                  ((e) => {
-                    e.preventDefault();
-                    onBucketMenu(p, b, e.clientX, e.clientY);
-                  })
-                }
-              >
-                <Icon name={rootIco} size={14} />
-                <span className="side-label" title={own ? b : undefined}>
-                  {rootLabel(p.id, b)}
-                </span>
-                <DriveBadge m={findMount(mounts, p.id, b, "")} onMenu={onDriveMenu} />
-              </div>
-            );
-          })}
-          {hiddenHere.length > 0 && (
-            <button className="side-item sub link" onClick={onReveal}>
-              <Icon name={revealing ? "eye-off" : "eye"} size={14} />
-              <span className="side-label">{revealing ? "Done choosing" : `${hiddenHere.length} hidden`}</span>
-            </button>
-          )}
-          {list?.loading && !list.names.length && <p className="side-note">{own || mode === "drives" ? "Loading…" : "Loading buckets…"}</p>}
-          {list?.note && (
-            <p className="side-note">
-              {list.note}
-              {list.reconnect && (
-                <>
-                  {" "}
-                  <button className="link-btn" onClick={() => onReconnect(p)}>
-                    Connect again
-                  </button>
-                </>
-              )}
-            </p>
-          )}
-          {canCreate ? (
-            <button className="side-item sub link" onClick={() => onNewBucket(p)}>
-              <Icon name="plus" size={14} />
-              <span className="side-label">New bucket</span>
-            </button>
-          ) : (
-            canOpenByName && (
-              <button className="side-item sub link" onClick={() => onOpenBucketByName(p)}>
-                <Icon name="plus" size={14} />
-                <span className="side-label">Open bucket by name</span>
-              </button>
-            )
-          )}
-        </div>
-      )}
-    </div>
+      </>
+    ),
+  };
+  if (single) return <SideRow {...row} />;
+  return (
+    <SideGroup name={p.name} bodyClass="bucket-list" row={{ ...row, fold: { open, toggle: () => onFold(p), caretTitle: open ? "Fold shut" : "Show its buckets" } }}>
+      {buckets}
+    </SideGroup>
   );
+}
+
+/** "2 hidden" under a connection (or This Mac): shows its hidden places, to bring some back */
+function RevealRow({ n, revealing, onReveal }: { n: number; revealing: boolean; onReveal: () => void }) {
+  return <SideRow as="button" level={2} flags={{ link: true }} onClick={onReveal} lead={<Icon name={revealing ? "eye-off" : "eye"} size={16} />} label={revealing ? "Done choosing" : `${n} hidden`} />;
 }
 
 /** the sidebar's show/hide button, just right of the window controls, folded or not */
