@@ -14,6 +14,7 @@ import { ANON, busyOwner, makeFileOps, type FileOps } from "../../desktop/compon
 import type { Place } from "../../shell/lib/crossPane";
 import type { Sort } from "../components/list/FileTable";
 import type { MenuItem } from "../../ui/components/Dialogs";
+import type { OpenApp } from "../../desktop/components/openGuard";
 import type { GroupBy, Settings } from "../../settings/settings";
 import type { TransferActions } from "../../transfers/hooks/useTransfers";
 import type { useJobs } from "../../jobs/hooks/useJobs";
@@ -30,7 +31,7 @@ import { useGitStatus } from "./useGitStatus";
 import { LS, paneKeys, THIS_MAC, type Loc, type PaneId, type PaneView } from "../types";
 import { isContextPress } from "../../ui/lib/pointer";
 import type { StartupLine } from "../../terminal/api";
-import { archiveProfile, isArchiveName } from "../../archive/archive";
+import { archiveProfile, isArchiveId, isArchiveName } from "../../archive/archive";
 import { makeArchiveOps } from "../../archive/archiveOps";
 
 /** What a pane gets from the shell. */
@@ -81,11 +82,10 @@ export type PaneEnv = {
   openDocument?: (e: Entry) => boolean;
   /** whether `openDocument` would take this file */
   canOpenDocument?: (e: Entry) => boolean;
-  /** "Edit", "Edit with ▸", "Edit in Kybl" for one file (src/edit); empty when it can't be edited.
-   *  `besideOpen`: listed under Open, which leaves out "Edit in Kybl" when Open already does that */
-  editItems?: (e: Entry, besideOpen?: boolean) => MenuItem[];
-  /** ⌘E and Quick Look's Edit: edits a file in its default app, uploading saves (src/edit) */
-  editFile?: (e: Entry) => void;
+  /** opens a connection's file in an app, uploading its saves (src/edit) */
+  openRemote?: (e: Entry, app: OpenApp, asked: boolean) => Promise<void>;
+  /** "Kybl" in Open with ▸: Kybl's own editor, for files it edits (src/edit) */
+  kyblItem?: (e: Entry) => MenuItem | null;
   /** what to call a root on screen ("Desktop" for this computer's /Users/me/Desktop) */
   rootLabel?: (profileId: string, root: string) => string;
   /** folders were renamed, moved or deleted (favorites follow) */
@@ -318,6 +318,8 @@ function usePaneCore(env: PaneEnv) {
     leaveSearch: ent.leaveSearch,
     foldersChanged: (...a) => envRef.current.foldersChanged?.(...a),
     localPaths: !!caps?.localPaths,
+    // inside an archive (read-only) files open as a copy: nothing to upload to
+    openRemote: env.openRemote && !isArchiveId(profile?.id) ? (...a) => envRef.current.openRemote!(...a) : undefined,
     sendItems: (...a) => envRef.current.sendItems?.(opsRef.current, ...a),
   });
   const opsRef = useRef(ops);

@@ -80,6 +80,11 @@ export type OpsContext = {
   /** the connection's files are this computer's own (open them in place, no temp download) */
   localPaths?: boolean;
   /**
+   * Opens a connection's file in an app so its saves upload back (src/edit). `asked`: about
+   * running it, already. Without it, files open as a temporary copy.
+   */
+  openRemote?: (e: Entry, app: OpenApp, asked: boolean) => Promise<void>;
+  /**
    * Copies or moves items from another place into folder `dest` of `dst` by whichever route the
    * two need (shell/crossPane.ts: a job between connections, an upload, a download…). `onStarted`
    * runs once the work started.
@@ -509,12 +514,17 @@ ${picked.etag ?? ""}` : null;
     else await openFromConnection(path, c.confirm, app, openName(picked), asked);
   };
 
+  /** Opened in an app, its saves upload back: any connection's file but this computer's and Google Docs. */
+  const canSaveBack = (e: Entry) => !!c.openRemote && !c.localPaths && !e.native;
+
   /**
    * "Open with ▸ app": opens a file in `app` (an `AppChoice.path`; undefined the default app, null
    * Windows' own "How do you want to open this file?" window), a local copy first (`localCopy`).
    * `asked`: the caller already asked about running it.
    */
   const openWith = async (picked: Entry, app: OpenApp, asked = false) => {
+    // a connection's file: saves upload back (a Google Doc opens as its export, read-only)
+    if (canSaveBack(picked)) return c.openRemote!(picked, app, asked);
     if (!asked && !(await okToRun(picked, app))) return;
     const path = await localCopy(picked, "open");
     if (path) await openPath(path, app, picked, true).catch((err) => toast("error", errMessage(err)));
@@ -527,6 +537,8 @@ ${picked.etag ?? ""}` : null;
   const openFiles = async (list: Entry[]) => {
     if (list.length === 1) return openWith(list[0], undefined);
     if (!(await okToRun(list))) return;
+    for (const e of list.filter(canSaveBack)) await c.openRemote!(e, undefined, true);
+    list = list.filter((e) => !canSaveBack(e));
     const paths = await Promise.all(list.map((e) => localCopy(e, "open")));
     for (const [i, path] of paths.entries()) if (path) await openPath(path, undefined, list[i], true).catch((err) => toast("error", errMessage(err)));
   };

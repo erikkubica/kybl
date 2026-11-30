@@ -20,7 +20,6 @@ import { EXPIRIES } from "../../settings/settings";
 import type { Entry, ObjectDetails } from "../../core/types";
 import { useCaps } from "../../core/useCaps";
 import { rootName } from "../../connections/lib/roots";
-import { editableInKybl } from "../../edit/lib/editable";
 import { useLocalCopy } from "../../transfers/lib/localCopyProgress";
 import { ServerProps } from "../../perms/ServerProps";
 import { deleteLabel } from "../../core/osNames";
@@ -121,8 +120,6 @@ export type EntryInfoProps = SizeProps & {
   /** servers: "Permissions…" and a link's "Show original" (src/perms) */
   onPermissions?(): void;
   onShowOriginal?(): void;
-  /** text-like files: "Edit" (opens the edit menu at the button) */
-  onEdit?(at: { x: number; y: number }): void;
   /**
    * "pane": under a preview, the first action is the big one (phones). "sheet": a column beside
    * Quick Look's preview, which has Open in its own header, so the actions are all plain buttons
@@ -155,7 +152,6 @@ export function EntryInfo({
   onCopyFile,
   onPermissions,
   onShowOriginal,
-  onEdit,
   variant = "pane",
 }: EntryInfoProps) {
   const isFolder = entry.kind === "folder";
@@ -301,22 +297,6 @@ export function EntryInfo({
           <Icon name="trash" size={15} />
         </button>
       </div>
-
-      {/* text-like files: Edit, Edit with ▸, Edit in Kybl (src/edit); saves upload back */}
-      {onEdit && !isFolder && !gone && editableInKybl(entry) && (
-        <div className="info-edit">
-          <button
-            className="btn btn-sm"
-            onClick={(ev) => {
-              const r = ev.currentTarget.getBoundingClientRect();
-              onEdit({ x: r.left, y: r.bottom + 4 });
-            }}
-            aria-haspopup="menu"
-          >
-            <Icon name="edit" size={13} /> Edit…
-          </button>
-        </div>
-      )}
 
       {!isFolder && !gone && canShare && (
         <div className="section">

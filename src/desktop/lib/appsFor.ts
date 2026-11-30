@@ -1,4 +1,4 @@
-/** The apps that open a type ("Open with ▸", "Edit with ▸", and the open guard's "is it the default?"). */
+/** The apps that open a type ("Open with ▸" and the open guard's "is it the default?"). */
 import { api, type AppChoice } from "../../core/api";
 
 /**

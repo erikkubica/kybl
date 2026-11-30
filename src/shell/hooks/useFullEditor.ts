@@ -13,7 +13,7 @@ export interface UseFullEditorDeps {
   late: Late;
 }
 
-/** The document editor over everything: Open on a text, code, Markdown, CSV, JSON or Office file, and "Edit in Kybl". */
+/** The document editor over everything: Open on a text, code, Markdown, CSV, JSON or Office file, and Open with ▸ Kybl. */
 export function useFullEditor(s: UseFullEditorDeps) {
   // Open on a text, code, Markdown, CSV, JSON or Office file shows it here, over everything
   const [doc, setDoc] = useState<{ pane: PaneId; profileId: string; bucket: string; entry: Entry } | null>(null);
@@ -28,7 +28,7 @@ export function useFullEditor(s: UseFullEditorDeps) {
     // a Google Doc / Sheet / Slides opens as its Office export, read-only (DocumentView)
     const x = e.native ? asExport(e) : e;
     if (!x) return false;
-    // (the stored content type too: "Edit in Kybl" offers files that only it marks as text)
+    // (the stored content type too: Open with ▸ Kybl offers files that only it marks as text)
     const v = viewerFor(x.name, x.mime ?? null, x.size);
     return !!v && v.kind !== "image" && canView(x.name, x.size, x.mime ?? null);
   };

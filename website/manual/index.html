@@ -744,13 +744,13 @@
         <li><b>Several items</b>: a sheet of tiles; click one to see it alone.</li>
         <li>Anything else: its icon and details, with <b>Open in its app</b>.</li>
       </ul>
-      <p>The header has <b>Copy</b> (macOS only: it copies the file itself so you can paste it into a chat or mail, <kbd>⌘C</kbd>), <b>Download</b>, <b>Open</b>, and an Info button. <b>Edit…</b> for text files is in the info column.</p>
+      <p>The header has <b>Copy</b> (macOS only: it copies the file itself so you can paste it into a chat or mail, <kbd>⌘C</kbd>), <b>Download</b>, <b>Open</b>, and an Info button.</p>
 
       <h3 id="get-info">Get Info</h3>
       <p>Press <kbd>⌘I</kbd> (or right-click and choose <b>Get Info</b>). It opens Quick Look with the info column, which shows:</p>
       <figure class="shot narrow"><picture><source srcset="/assets/shots/info-dark.webp" media="(prefers-color-scheme: dark)"><img src="/assets/shots/info.webp" alt="The Get Info column for a file: its name, buttons to copy, rename and delete it, a Share link section with a lifetime choice and a Copy button, and details such as size, modified date, kind and location." loading="lazy"></picture><figcaption>Get Info for a file in a bucket.</figcaption></figure>
       <ul>
-        <li>The name and buttons: Download (Open on This computer), Move or copy to…, Rename, Delete (or Move to Trash), and <b>Edit…</b> for text files (the menu with Edit, Edit with and Edit in Kybl).</li>
+        <li>The name and buttons: Download (Open on This computer), Move or copy to…, Rename, Delete (or Move to Trash).</li>
         <li><b>Share link</b>, where the connection supports it: choose 1 hour, 24 hours or 7 days, then <b>Copy</b>. See <a href="#sharing">Sharing</a>.</li>
         <li><b>About this file</b>: size, modified date, kind and location, plus technical details (exact bytes, content type, ETag, S3 URI, metadata and tags). Click a line to copy it.</li>
         <li>On S3 connections, <b>Edit properties</b> changes the content type, Cache-Control, Content-Disposition, Content-Encoding, storage class, custom metadata and tags.</li>
@@ -768,9 +768,9 @@
 
       <h3 id="opening-files">Opening files</h3>
       <ul>
-        <li><b>Open</b> (<kbd>↵</kbd>, <kbd>⌘O</kbd> or double-click): text, code, Markdown, CSV, JSON, Word, Excel and PowerPoint open in Kybl's own viewer (text, code, JSON, Markdown and CSV files up to 5 MB are editable there, and Save uploads them). Anything else downloads a temporary copy and opens in its default app. You can open up to 10 files at once.</li>
-        <li><b>Open in default app</b>: skip Kybl's viewer (on servers and clouds).</li>
-        <li><b>Open with ▸</b>: pick any app for that file type (or <b>Other…</b>).</li>
+        <li><b>Open</b> (<kbd>↵</kbd>, <kbd>⌘O</kbd> or double-click): text, code, Markdown, CSV, JSON, Word, Excel and PowerPoint open in Kybl's own viewer (text, code, JSON, Markdown and CSV files up to 5 MB are editable there, and Save uploads them). Anything else opens in its default app. You can open up to 10 files at once.</li>
+        <li><b>Open with ▸</b>: pick <b>Kybl</b> (text files) or any app for that file type (or <b>Other…</b>).</li>
+        <li>On a server or in the cloud, a file you open in another app saves back: each save uploads it. See <a href="#edit-elsewhere">Your own apps</a>.</li>
         <li>Files on This computer always open in their own app.</li>
         <li>Programs, scripts and installers from a connection ask <b>Run …?</b> before they open.</li>
       </ul>
@@ -782,7 +782,6 @@
         <li><b>Linux packages</b> (<code>.deb</code>, <code>.rpm</code>) on Linux or a server: <b>Install in terminal</b> runs the system's installer with <code>sudo</code>.</li>
       </ul>
       <p>A file made for another system, such as an <code>.exe</code> on a Mac, gets none of these.</p>
-      <div class="warn"><p>Text and code files that <b>Open</b> shows in Kybl’s own editor save straight back: <b>Save</b> uploads the file (see <a href="#built-in-editor">the editor</a>). A file that <b>Open</b> or <b>Open with</b> hands to <b>another app</b> is a copy, and saving it there does <b>not</b> upload it. Use <a href="#edit-elsewhere">Edit</a> when you want another app’s saves to go back to the server.</p></div>
 
       <h3 id="viewer-limits">What the built-in viewers open</h3>
       <div class="tbl"><table>
@@ -804,29 +803,22 @@
     <!-- ======================================================= -->
     <section id="editing" aria-labelledby="h-editing">
       <h2 id="h-editing">Editing files</h2>
-      <p class="intro">You can edit text files right inside Kybl, or open any file in your own app and let Kybl upload each save.</p>
+      <p class="intro">Whatever you open, you can save: in Kybl's editor or in your own app, each save uploads the file. There is no separate Edit.</p>
 
       <h3 id="built-in-editor">The built-in editor</h3>
-      <p>On a server or in the cloud, <b>Open</b> (<kbd>↵</kbd> or double-click) on a text, code, JSON, Markdown or CSV file shows it in Kybl's editor, full-window, and <b>Save</b> uploads it back. On This computer, right-click the file and choose <b>Edit in Kybl</b>. The <b>Edit…</b> button in the info column (<a href="#get-info">Get Info</a>) has it too, on every connection. Files up to 5 MB.</p>
+      <p>On a server or in the cloud, <b>Open</b> (<kbd>↵</kbd> or double-click) on a text, code, JSON, Markdown or CSV file shows it in Kybl's editor, full-window, and <b>Save</b> uploads it back. Anywhere else, such as on This computer, right-click the file and choose <b>Open with ▸ Kybl</b>. Files up to 5 MB.</p>
       <figure class="shot"><picture><source srcset="/assets/shots/editor-dark.webp" media="(prefers-color-scheme: dark)"><img src="/assets/shots/editor.webp" alt="The built-in text editor showing a configuration file with syntax colours and line numbers, a dot marking unsaved changes, and Save and Close buttons in its header." loading="lazy"></picture><figcaption>The built-in editor.</figcaption></figure>
       <ol class="steps">
-        <li>The first time, Kybl asks <b>When you save this file:</b> choose <b>Upload changes automatically</b>, or <b>Upload only if the file on the server hasn't changed since you opened it</b> (recommended). Your last answer is preselected.</li>
         <li>Edit. A dot shows unsaved changes.</li>
         <li>Press <kbd>⌘S</kbd> to save (or <kbd>⇧⌘S</kbd> to save a copy). <kbd>⌘F</kbd> finds and replaces. <kbd>Esc</kbd> or <kbd>⌘W</kbd> closes, asking about unsaved changes.</li>
       </ol>
       <p>If someone changed the file on the server meanwhile, Kybl offers <b>Reload</b>, <b>Overwrite</b> or <b>Save as copy</b>. Markdown has Edit, Split and Preview layouts; JSON can be checked and tidied; CSV can be edited as a table or as text.</p>
 
-      <h3 id="edit-elsewhere">Edit in your own app</h3>
-      <p>For a file on a server or in the cloud, right-click it and choose <b>Edit</b> (<kbd>⌘E</kbd>) for its default app, or <b>Edit with ▸</b> to pick one. This is in the computer app only, for files up to 100 MB.</p>
-      <figure class="shot"><picture><source srcset="/assets/shots/edit-external-dark.webp" media="(prefers-color-scheme: dark)"><img src="/assets/shots/edit-external.webp" alt="The Edit dialog asking when saves should upload: automatically, or only if the file on the server hasn't changed." loading="lazy"></picture><figcaption>Choose when your saves upload.</figcaption></figure>
-      <ol class="steps">
-        <li>Answer the same <b>When you save this file:</b> question.</li>
-        <li>Kybl downloads a private copy and opens it in the app.</li>
-        <li>Every time you save in that app, Kybl uploads the file. A toast confirms each upload.</li>
-      </ol>
+      <h3 id="edit-elsewhere">Your own apps</h3>
+      <p>Open a file on a server or in the cloud in another app (<b>Open</b>, a double click, or <b>Open with ▸</b>) and Kybl downloads a private copy, opens it in the app, and uploads it every time you save there. A save goes up only if nobody changed the server's copy since you opened it; if someone did, Kybl asks (below). This is in the computer app only, for files up to 100 MB.</p>
       <p>The Activity panel shows an <b>Editing</b> chip with each file you're editing and its state (waiting for a save, uploading, uploaded, changed on the server, or failed). From there you can open the file again, show the local copy, or <b>Stop editing</b>, which deletes the local copy (and asks first if changes haven't been sent).</p>
       <p><b>If the server's copy changed</b> while you edited, Kybl shows both versions with <b>Compare</b> and lets you choose: <b>Overwrite the server's copy</b>, <b>Keep both</b> (yours is uploaded as "name (edited).ext"), <b>Discard my changes and reload the server's</b>, or <b>Stop editing and discard my changes</b>.</p>
-      <div class="note"><p>Files on This computer open and save in place, so they don't need Edit. Google Docs, Sheets and Slides are edited in Google Drive, not here.</p></div>
+      <div class="note"><p>Files on This computer open and save in place. Google Docs, Sheets and Slides open as their export (PDF, Word…) and are edited in Google Drive, not here.</p></div>
 
       <h3 id="new-file">Make a new file</h3>
       <p>Press <kbd>⌥⌘N</kbd>, or choose <b>New file…</b> from the <b>Upload or create</b> button or the right-click menu on empty space. Type a name (it starts as "untitled.txt") and click <b>Create</b>. Kybl makes an empty file and selects it, ready to edit. It never replaces a file that's already there.</p>
@@ -841,7 +833,7 @@
       <figure class="shot narrow"><picture><source srcset="/assets/shots/menu-dark.webp" media="(prefers-color-scheme: dark)"><img src="/assets/shots/menu.webp" alt="The right-click menu for a file, grouped by lines: Open and Quick Look; Cut, Copy, Duplicate and Rename; Copy to, Move to and Download; Compress and Actions; Get Info, Copy path and Copy share link; and Delete at the bottom." loading="lazy"></picture><figcaption>The file menu, grouped from opening to deleting.</figcaption></figure>
       <p>From top to bottom:</p>
       <ol>
-        <li><b>Open</b>: Open, Open in default app (servers and clouds), Open with ▸, Edit and Edit with ▸ (servers and clouds), Edit in Kybl (files that Open doesn't show in Kybl, such as on This computer), Quick Look (and Show in folder in search results). Programs and scripts get <a href="#running-programs">Run items</a> here too.</li>
+        <li><b>Open</b>: Open, Open with ▸ (Kybl, then your apps; saves upload back), Quick Look (and Show in folder in search results). Programs and scripts get <a href="#running-programs">Run items</a> here too.</li>
         <li><b>Edit</b>: Cut, Copy, Paste into "folder", Duplicate, Rename.</li>
         <li><b>Send</b>: Copy to ▸ and Move to ▸, then Download.</li>
         <li><b>Make</b>: Compress or Extract, Compare, and your custom Actions ▸.</li>
@@ -1680,7 +1672,6 @@
           <tr><td class="k"><kbd>⇧</kbd>-click / <kbd>⌘</kbd>-click</td><td>Extend / add to the selection</td></tr>
           <tr><td class="k"><kbd>Space</kbd></td><td>Quick Look</td></tr>
           <tr><td class="k"><kbd>⌘I</kbd></td><td>Get Info</td></tr>
-          <tr><td class="k"><kbd>⌘E</kbd></td><td>Edit the file in its app (saves upload back)</td></tr>
           <tr><td class="k"><kbd>⇧F10</kbd></td><td>Right-click menu for the selection</td></tr>
           <tr><td class="k"><kbd>⌘C</kbd> / <kbd>⌘X</kbd> / <kbd>⌘V</kbd></td><td>Copy / cut / paste</td></tr>
           <tr><td class="k"><kbd>⌘D</kbd></td><td>Duplicate</td></tr>

@@ -352,7 +352,6 @@ export function BrowserPane(p: BrowserPaneProps) {
             onCancelSize: pane.folderSizes.cancel,
             onPermissions: actions.askPermissions,
             onShowOriginal: actions.showOriginal && ((e) => (pane.closeQuick(), void actions.showOriginal!(e))),
-            onEdit: actions.editMenuAt,
           }}
           onStep={pane.stepQuick}
           onPick={pane.pickQuick}

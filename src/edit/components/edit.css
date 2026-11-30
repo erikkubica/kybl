@@ -1,47 +1,5 @@
-/* Editing files of any connection (src/edit): the save-rule question, the conflict question,
+/* Editing files of any connection (src/edit): the conflict question,
    the "Editing" list in the Activity panel and the editor sheet. Tokens from styles.css. */
-
-/* ---------------------------------------------------------------- "When you save this file:" */
-.ed-ask {
-  margin-bottom: 8px;
-  color: var(--dim);
-}
-.ed-choices {
-  display: grid;
-  gap: 6px;
-}
-.ed-choice {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 9px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--r);
-  background: var(--field);
-  cursor: pointer;
-  line-height: 1.4;
-  transition: border-color 0.12s, background 0.12s;
-}
-.ed-choice:hover {
-  border-color: var(--border-strong);
-}
-.ed-choice.on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-.ed-choice input {
-  flex: none;
-  margin: 2px 0 0;
-  accent-color: var(--accent);
-}
-.ed-choice-text {
-  flex: 1;
-  min-width: 0;
-}
-.ed-rec {
-  margin-left: 6px;
-  vertical-align: 1px;
-}
 
 /* ---------------------------------------------------------------- changed on the server */
 .ed-answers {
@@ -193,10 +151,4 @@
   justify-content: flex-end;
   padding: 8px 12px 10px;
   border-top: 1px solid var(--border);
-}
-
-/* ---------------------------------------------------------------- Quick Look's info column */
-.info-edit {
-  display: flex;
-  margin-top: 8px;
 }

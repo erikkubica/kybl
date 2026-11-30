@@ -123,13 +123,13 @@ export function usePaneSlots(s: UsePaneSlotsDeps) {
     rootLabel: s.conns.rootLabel,
     openDocument: (e) => s.openDocument(id, e),
     canOpenDocument: (e) => s.canOpenDocument(id, e),
-    editItems: (e, besideOpen) => {
+    openRemote: async (e, app, asked) => {
       const place = editPlace(id);
-      return place ? edits.itemsFor(place, e, !!besideOpen && s.canOpenDocument(id, e)) : [];
+      if (place) await edits.openIn(place, e, app, asked);
     },
-    editFile: (e) => {
+    kyblItem: (e) => {
       const place = editPlace(id);
-      if (place) edits.editFile(place, e);
+      return place ? edits.kyblItem(place, e) : null;
     },
     openMigration: s.migrations.open,
     openDriveSettings: () => s.openSettings("drives"),

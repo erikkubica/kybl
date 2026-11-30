@@ -1,8 +1,8 @@
 /**
  * "Show in Finder" and "Open with ▸" for an item: files and folders of this computer's own disk,
  * anything inside a folder kept on this device by sync (its copy on disk), and files of any other
- * connection (downloaded to a temporary copy first, like Open). Folders that only exist online
- * get neither: nobody wants a whole folder downloaded to look at it in an editor.
+ * connection (a private copy whose saves upload back, like Open: src/edit). Folders that only exist
+ * online get neither: nobody wants a whole folder downloaded to look at it in an editor.
  */
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { api, errMessage, type AppChoice } from "../../core/api";
@@ -53,7 +53,7 @@ export type OpenInContext = {
  * "Show in Finder" and "Open with ▸" for one item, or nothing when they don't apply. The app list
  * starts loading right away, so it is usually there by the time the submenu opens.
  */
-export function openInItems(c: OpenInContext, e: Entry): MenuItem[] {
+export function openInItems(c: OpenInContext, e: Entry, kybl: MenuItem | null = null): MenuItem[] {
   const folder = e.kind === "folder";
   const synced = c.onDisk ? null : syncedPath(c.profileId, c.bucket, e.key);
   // a Google Doc opens as what it downloads as (PDF, DOCX…); one with no export can't open
@@ -97,13 +97,14 @@ export function openInItems(c: OpenInContext, e: Entry): MenuItem[] {
     if (typeof app === "string") await run(app);
   };
 
+  // `kybl`: Kybl's own editor, first (text and code files)
   const build = (apps: AppChoice[]): MenuItem[] => {
     const toItem = (a: AppChoice): MenuItem => ({ type: "item", label: a.name, image: a.icon ?? undefined, icon: a.icon ? undefined : "external", hint: a.isDefault ? "default" : undefined, onClick: () => void run(a.path) });
     const def = apps.filter((a) => a.isDefault);
     const rest = apps.filter((a) => !a.isDefault);
     const other: MenuItem | false =
       OS === "mac" ? { type: "item", label: "Other…", icon: "more", onClick: () => void pickApp() } : OS === "win" && !folder && { type: "item", label: "Choose another app…", icon: "more", onClick: () => void run(null) };
-    const out: (MenuItem | false)[] = [...def.map(toItem), def.length > 0 && rest.length > 0 && { type: "sep" }, ...rest.map(toItem), !!other && apps.length > 0 && { type: "sep" }, other];
+    const out: (MenuItem | false | null)[] = [kybl, !!kybl && apps.length > 0 && { type: "sep" }, ...def.map(toItem), def.length > 0 && rest.length > 0 && { type: "sep" }, ...rest.map(toItem), !!other && apps.length > 0 && { type: "sep" }, other];
     return out.filter((x): x is MenuItem => !!x);
   };
 

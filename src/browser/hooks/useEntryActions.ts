@@ -492,9 +492,10 @@ export function useEntryActions(pane: PaneCore, env: PaneEnv) {
     const folders = list.filter((x) => x.kind === "folder");
     const clip = clipFor();
     const compare = compareFor(list);
-    const openIn = one ? openInItems({ profileId: profile.id, bucket, onDisk, ops, toast }, e) : [];
+    const kybl = one && !pane.archive.inArchive ? env.kyblItem?.(e) : null;
+    const openIn = one ? openInItems({ profileId: profile.id, bucket, onDisk, ops, toast }, e, kybl) : [];
     const runs = one ? runItems(e) : [];
-    // a program the system runs on Open: Run says it, so Open and Open in default app step aside
+    // a program the system runs on Open: Run says it, so Open steps aside
     const runsOnOpen = runs.some((r) => r.type === "item" && (r.label === "Run" || r.label === "Install"));
     const sep = { type: "sep" as const };
     // Grouped like Finder or Explorer; tidyMenu drops a line that would end up first, last or doubled.
@@ -503,13 +504,11 @@ export function useEntryActions(pane: PaneCore, env: PaneEnv) {
       folder
         ? { type: "item", label: "Open", icon: "folder", hint: "↵", onClick: () => pane.navigate(e.key) }
         : !runsOnOpen && { type: "item", label: files.length > 1 ? `Open ${files.length} files` : "Open", icon: "reveal", hint: "⌘O", disabled: !files.length, onClick: () => openSelection(list) },
-      !runsOnOpen && one && e.kind === "file" && env.canOpenDocument?.(e) && { type: "item", label: "Open in default app", icon: "external", onClick: () => void ops.openInApp(e) },
       // Run, Run as administrator, Run in terminal (a program, script or installer)
       ...runs,
-      // Open with ▸ (desktop/openWith.ts)
+      // Open with ▸ (desktop/openWith.ts): Kybl, the default app, the others; a connection's file
+      // opened in an app uploads its saves back (src/edit), so there is no separate Edit
       ...openIn.filter((i) => i.type === "submenu"),
-      // Edit, Edit with ▸, Edit in Kybl: saves upload back (src/edit)
-      ...(one && e.kind === "file" && !pane.archive.inArchive ? (env.editItems?.(e, true) ?? []) : []),
       one && e.kind === "file" && { type: "item", label: "Quick Look", icon: "eye", hint: "Space", onClick: () => pane.setQuick(e.key) },
       search && one && { type: "item", label: "Show in folder", icon: "folder", onClick: () => pane.navigate(entryParent(e), e.key) },
       sep,
@@ -599,11 +598,6 @@ export function useEntryActions(pane: PaneCore, env: PaneEnv) {
     open: () => openSelection(),
     "quick-look": pane.quickLook,
     "get-info": () => pane.getInfo(),
-    edit: () => {
-      const files = selectedEntries.filter((x) => x.kind === "file");
-      if (files.length === 1) env.editFile?.(files[0]);
-      else toast("info", files.length ? "Edit one file at a time." : "Select a file to edit.");
-    },
     copy: () => ops.clip(selectedEntries, "copy"),
     cut: () => ops.clip(selectedEntries, "cut"),
     duplicate: () => selectedEntries.length > 0 && void ops.duplicate(selectedEntries),
@@ -614,15 +608,12 @@ export function useEntryActions(pane: PaneCore, env: PaneEnv) {
   };
   // an archive opens read-only: the keys that would write say so instead of failing later
   if (pane.archive.inArchive)
-    for (const id of ["new-folder", "new-file", "upload-files", "upload-folder", "delete", "rename", "edit", "cut", "duplicate", "paste"])
+    for (const id of ["new-folder", "new-file", "upload-files", "upload-folder", "delete", "rename", "cut", "duplicate", "paste"])
       commands[id] = () => toast("info", "Archives open read-only. Extract the files to change them.");
 
-  /** Quick Look's Edit button: the edit menu at `at` (src/edit) */
-  const editMenuAt = env.editItems && !pane.archive.inArchive ?(e: Entry, at: { x: number; y: number }) => dialogs.menu(at.x, at.y, env.editItems!(e)) : undefined;
 
   return {
     commands,
-    editMenuAt,
     openSelection,
     doSearch,
     clearSearch,

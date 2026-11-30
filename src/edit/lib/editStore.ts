@@ -12,7 +12,7 @@ import type { DocMeta } from "../../core/api";
 import { createStore, useStore } from "../../core/store";
 import type { TransferActions } from "../../transfers/hooks/useTransfers";
 
-/** "When you save this file:" */
+/** "auto": every save uploads; "ifUnchanged": only while the server's copy is the one opened (what Open uses) */
 export type SaveRule = "auto" | "ifUnchanged";
 
 export type EditPhase = "watching" | "uploading" | "uploaded" | "conflict" | "error";
@@ -49,26 +49,6 @@ export const editApi = {
   /** the copy here, as text (for "Compare…") */
   localText: (id: string) => invoke<string>("edit_local_text", { id }),
 };
-
-// ------------------------------------------------------------ the remembered choice
-
-const RULE_KEY = "kybl.editSaveRule";
-
-/** The last answer to "When you save this file:" on this device ("only if unchanged" at first). */
-export function lastRule(): SaveRule {
-  try {
-    return localStorage.getItem(RULE_KEY) === "auto" ? "auto" : "ifUnchanged";
-  } catch {
-    return "ifUnchanged";
-  }
-}
-export function rememberRule(r: SaveRule) {
-  try {
-    localStorage.setItem(RULE_KEY, r);
-  } catch {
-    /* storage off: it asks with the default next time */
-  }
-}
 
 // ------------------------------------------------------------ the live list
 
