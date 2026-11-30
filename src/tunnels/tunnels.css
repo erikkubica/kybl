@@ -174,61 +174,70 @@
 .tunnels > .hint {
   margin-bottom: 6px;
 }
+/* a table: status, name, route, auto-start, remove; the head and every row share the columns */
+.tunnels {
+  --tun-cols: 8px minmax(80px, 0.75fr) minmax(0, 2fr) 56px 24px;
+}
+.tunnel-head,
 .tunnel-edit {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
-}
-.tunnel-edit-route,
-.tunnel-edit-more {
-  display: flex;
+  display: grid;
+  grid-template-columns: var(--tun-cols);
   align-items: center;
-  gap: 6px;
+  column-gap: 8px;
 }
-.tunnel-edit-more {
-  flex-wrap: wrap;
+.tunnel-head {
+  padding: 0 0 4px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.tunnel-head > span:nth-child(4) {
+  text-align: center;
+}
+.tunnel-edit {
+  row-gap: 4px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
 }
 .tunnel-edit input {
   height: 28px;
   padding: 0 8px;
 }
-.tunnel-port {
-  flex: 0 0 68px;
-  width: 68px;
+.tunnel-name-input {
+  min-width: 0;
 }
 .tunnel-host {
   flex: 1;
+  min-width: 0;
 }
 .tunnel-remove {
-  flex: none;
   width: 24px;
   height: 24px;
 }
-.tunnel-name-input {
-  flex: 1 1 140px;
-}
 .tunnel-auto {
-  flex: none;
-  align-items: center;
-  font-size: 12px;
-  white-space: nowrap;
+  display: grid;
+  place-items: center;
+  height: 28px;
+  cursor: pointer;
 }
-.tunnel-auto input {
+.tunnel-edit .tunnel-auto input {
   height: auto;
   margin: 0;
+  padding: 0;
+}
+/* what's wrong with a row: under its name and route */
+.tunnel-edit > .field-err,
+.tunnel-edit > .tunnel-warn {
+  grid-column: 2 / -1;
+  font-size: 12px;
 }
 .tunnel-warn {
   display: flex;
   align-items: center;
   gap: 5px;
   color: var(--warn);
-  font-size: 12px;
-}
-.tunnel-edit .field-err,
-.tunnel-edit .field-hint {
-  font-size: 12px;
 }
 .tunnels-add {
   align-self: flex-start;
@@ -236,7 +245,6 @@
 }
 /* a dot in front of each tunnel: green while it runs, hollow when it doesn't */
 .tunnel-state {
-  flex: none;
   width: 8px;
   height: 8px;
   border: 1.5px solid var(--faint);
@@ -245,12 +253,6 @@
 .tunnel-state.on {
   border-color: var(--ok);
   background: var(--ok);
-}
-/* the name line lines up under the route, past the dot */
-.tunnel-edit-more,
-.tunnel-edit > .field-err,
-.tunnel-edit > .tunnel-warn {
-  padding-left: 14px;
 }
 
 /* local port → host : port as one field, the arrow and colon as quiet joints */
@@ -283,15 +285,18 @@
   color: var(--danger);
 }
 .tunnel-route .tunnel-port {
-  flex: 0 0 64px;
-  width: 64px;
+  flex: 0 0 50px;
+  width: 50px;
+}
+.tunnel-edit .tunnel-route .tunnel-port {
+  padding: 0 6px;
 }
 .tunnel-arrow,
 .tunnel-colon {
   display: grid;
   flex: none;
   place-items: center;
-  padding: 0 8px;
+  padding: 0 6px;
   border-inline: 1px solid var(--border);
   background: var(--hover);
   color: var(--faint);

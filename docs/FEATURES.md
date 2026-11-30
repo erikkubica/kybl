@@ -1321,7 +1321,7 @@ Not connection-specific, but jobs depend on it: on computers "Keep running in th
 
 #### 4.9 SSH tunnels (SFTP and SSH connections, computers only)
 
-- In the connection's form, a **Tunnels** tab (with a count; "Add or edit tunnels…" in menus opens it) lets you add local port forwards, each route one input group with a status dot (green while running, hollow when not). Each tunnel has:
+- In the connection's form, a **Tunnels** tab (with a count; "Add or edit tunnels…" in menus opens it) lets you add local port forwards, laid out as a table with one row per tunnel: a status dot (green while running, hollow when not), Name, the route as one input group (local port → host : port), Auto-start and a remove button; a row's problem shows under it. Each tunnel has:
   - Local port (on 127.0.0.1).
   - Remote host, as the server sees it (for example `db.internal` or `localhost`).
   - Remote port.

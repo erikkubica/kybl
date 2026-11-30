@@ -75,6 +75,16 @@ export function TunnelsSection({
   return (
     <div className="tunnels">
       <p className="hint">Reach a database or admin panel only the server can see, as a port on this computer.</p>
+      {tunnels.length > 0 && (
+        // one row per tunnel, under these column heads
+        <div className="tunnel-head" aria-hidden="true">
+          <span />
+          <span>Name</span>
+          <span>Local port → host : port</span>
+          <span>Auto-start</span>
+          <span />
+        </div>
+      )}
       {tunnels.map((t, i) => (
         <TunnelRow key={t.id || i} t={t} focus={t.id === added} profileId={profileId} problems={tried ? problems[i] : {}} onChange={(patch) => set(i, patch)} onRemove={() => onChange(tunnels.filter((_, j) => j !== i))} />
       ))}
@@ -110,68 +120,63 @@ function TunnelRow({
   const running = !!(t.id && profileId && live.some((x) => x.tunnelId === t.id));
   return (
     <div className="tunnel-edit" role="group" aria-label={t.name || "Tunnel"}>
-      <div className="tunnel-edit-route">
-        <span
-          className={`tunnel-state${running ? " on" : ""}`}
-          role="img"
-          aria-label={running ? "Running" : "Not running"}
-          title={running ? "Running now. Saving a new port or address stops it." : "Not running"}
+      <span
+        className={`tunnel-state${running ? " on" : ""}`}
+        role="img"
+        aria-label={running ? "Running" : "Not running"}
+        title={running ? "Running now. Saving a new port or address stops it." : "Not running"}
+      />
+      <input className="tunnel-name-input" aria-label="Tunnel name" value={t.name} onChange={(e) => onChange({ name: e.target.value })} placeholder="Name" {...RAW} />
+      <div className={`tunnel-route${err ? " bad" : ""}`} role="group" aria-label="Local port to remote host and port">
+        <input
+          className="mono tunnel-port"
+          aria-label="Local port"
+          autoFocus={focus}
+          title="The port on this computer (127.0.0.1) that apps connect to"
+          value={t.localPort || ""}
+          onChange={(e) => onChange({ localPort: num(e.target.value) })}
+          placeholder="5433"
+          inputMode="numeric"
+          aria-invalid={!!problems.local}
+          aria-describedby={noteFor(!!problems.local) ?? (taken && !err ? noteId : undefined)}
+          {...RAW}
         />
-        <div className={`tunnel-route${err ? " bad" : ""}`} role="group" aria-label="Local port to remote host and port">
-          <input
-            className="mono tunnel-port"
-            aria-label="Local port"
-            autoFocus={focus}
-            title="The port on this computer (127.0.0.1) that apps connect to"
-            value={t.localPort || ""}
-            onChange={(e) => onChange({ localPort: num(e.target.value) })}
-            placeholder="5433"
-            inputMode="numeric"
-            aria-invalid={!!problems.local}
-            aria-describedby={noteFor(!!problems.local) ?? (taken && !err ? noteId : undefined)}
-            {...RAW}
-          />
-          <span className="tunnel-arrow" aria-hidden="true">
-            →
-          </span>
-          <input
-            className="mono tunnel-host"
-            aria-label="Remote host, as the server sees it"
-            title="Where the server connects to: localhost is the server itself"
-            value={t.remoteHost}
-            onChange={(e) => onChange({ remoteHost: e.target.value })}
-            placeholder="localhost"
-            inputMode="url"
-            aria-invalid={!!problems.host}
-            aria-describedby={noteFor(!!problems.host)}
-            {...RAW}
-          />
-          <span className="tunnel-colon" aria-hidden="true">
-            :
-          </span>
-          <input
-            className="mono tunnel-port"
-            aria-label="Remote port"
-            value={t.remotePort || ""}
-            onChange={(e) => onChange({ remotePort: num(e.target.value) })}
-            placeholder="5432"
-            inputMode="numeric"
-            aria-invalid={!!problems.remote}
-            aria-describedby={noteFor(!!problems.remote)}
-            {...RAW}
-          />
-        </div>
-        <button type="button" className="icon-btn tunnel-remove" onClick={onRemove} title="Remove this tunnel" aria-label="Remove this tunnel">
-          <Icon name="x" size={13} />
-        </button>
+        <span className="tunnel-arrow" aria-hidden="true">
+          →
+        </span>
+        <input
+          className="mono tunnel-host"
+          aria-label="Remote host, as the server sees it"
+          title="Where the server connects to: localhost is the server itself"
+          value={t.remoteHost}
+          onChange={(e) => onChange({ remoteHost: e.target.value })}
+          placeholder="localhost"
+          inputMode="url"
+          aria-invalid={!!problems.host}
+          aria-describedby={noteFor(!!problems.host)}
+          {...RAW}
+        />
+        <span className="tunnel-colon" aria-hidden="true">
+          :
+        </span>
+        <input
+          className="mono tunnel-port"
+          aria-label="Remote port"
+          value={t.remotePort || ""}
+          onChange={(e) => onChange({ remotePort: num(e.target.value) })}
+          placeholder="5432"
+          inputMode="numeric"
+          aria-invalid={!!problems.remote}
+          aria-describedby={noteFor(!!problems.remote)}
+          {...RAW}
+        />
       </div>
-      <div className="tunnel-edit-more">
-        <input className="tunnel-name-input" aria-label="Tunnel name" value={t.name} onChange={(e) => onChange({ name: e.target.value })} placeholder="Name" {...RAW} />
-        <label className="check tunnel-auto" title="Starts when Kybl opens this connection">
-          <input type="checkbox" checked={t.autoStart} onChange={(e) => onChange({ autoStart: e.target.checked })} />
-          <span>Auto-start</span>
-        </label>
-      </div>
+      <label className="tunnel-auto" title="Starts when Kybl opens this connection">
+        <input type="checkbox" aria-label="Auto-start" checked={t.autoStart} onChange={(e) => onChange({ autoStart: e.target.checked })} />
+      </label>
+      <button type="button" className="icon-btn tunnel-remove" onClick={onRemove} title="Remove this tunnel" aria-label="Remove this tunnel">
+        <Icon name="x" size={13} />
+      </button>
       {err ? (
         <em className="field-err" id={noteId}>
           {err}
