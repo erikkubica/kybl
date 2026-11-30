@@ -430,11 +430,7 @@ code {
   align-self: stretch;
   min-width: 4px;
 }
-/* Back / Forward at the start of a pane's header: narrower than the other buttons */
-.toolbar > .icon-btn.nav-btn {
-  width: 24px;
-  height: 24px;
-}
+/* Back / Forward at the start of a pane's header (the same 26 px as its other buttons and the badge) */
 .icon-btn.nav-btn + .nav-btn {
   margin-right: 2px;
 }
