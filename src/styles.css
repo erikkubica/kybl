@@ -5395,50 +5395,14 @@ input[aria-invalid="true"]:focus {
 .side-item.conn.active .side-label {
   color: var(--accent);
 }
-/* a server clicked once: marked, its Open button where the edit button goes */
+/* a place clicked once: marked (a double click, ↵ or its menu's Open opens it) */
 .side-item.chosen {
   background: var(--hover);
   box-shadow: inset 0 0 0 1px var(--border-strong);
 }
-/* quiet like the eject mark beside it: accent text, no fill until hovered */
-.side-open {
-  flex: none;
-  height: 20px;
-  padding: 0 7px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--accent);
-  font-size: 11.5px;
-  font-weight: 500;
-  cursor: pointer;
-}
-.side-open:hover {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-}
-/* the row's gap plus the eject's round padding read as a hole: pull the next mark in, so
-   Open–eject spacing matches eject–edge */
-.side-item > .side-open:not(:last-child) {
-  margin-right: -6px;
-}
-.side-open:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-/* on a row that waits for Open: there on hover (or keyboard focus), kept while the row is marked */
-.side-open.on-hover {
-  display: none;
-}
-.side-item:hover > .side-open.on-hover,
-.side-item:focus-within > .side-open.on-hover {
-  display: inline-block;
-}
-/* the row whose right-click menu is open: a ring (the menu has Open, so no hover Open under it) */
+/* the row whose right-click menu is open: a ring, so the open row next to it isn't read as the menu's */
 .side-item.ctx-on {
   box-shadow: inset 0 0 0 1.5px var(--accent);
-}
-.side-item.ctx-on > .side-open.on-hover {
-  display: none;
 }
 /* a server that couldn't connect: a dot, the message on hover (the pane has it in full) */
 .side-trouble {

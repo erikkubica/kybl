@@ -64,8 +64,8 @@ const onActivate = (fn: () => void) => (e: React.KeyboardEvent) => {
 
 /**
  * What a click does in the sidebar, for connections and places alike (buckets, this computer's
- * folders, favorites): it marks the row with an Open button, so a stray click never replaces what
- * the pane shows; a double click, ↵ or Open opens it, and into an empty pane a click opens at once.
+ * folders, favorites): it only marks the row, so a stray click never replaces what
+ * the pane shows; a double click, ↵ or the menu's Open opens it, and into an empty pane a click opens at once.
  */
 type Choice = { chosen: string | null; choose: (key: string) => void; paneEmpty: boolean };
 /**
@@ -82,24 +82,6 @@ function placeProps(c: Choice, key: string, open: () => void, showing: boolean, 
     onKeyDown: onActivate(() => !showing && open()),
   };
 }
-/** the Open button of a row that waits for it: on hover, and stays while the row is marked */
-function OpenButton({ onOpen, shown }: { onOpen: () => void; shown: boolean }) {
-  return (
-    <button
-      className={`side-open ${shown ? "" : "on-hover"}`}
-      onClick={(e) => {
-        e.stopPropagation();
-        onOpen();
-      }}
-      onDoubleClick={(e) => e.stopPropagation()}
-      onKeyDown={(e) => e.stopPropagation()}
-      title="Open in the pane in use (or double-click the row)"
-    >
-      Open
-    </button>
-  );
-}
-
 /**
  * A place that is mounted as a drive: a small eject mark at the row's end, like a disk in
  * Finder's sidebar (a warning while it can't mount). A click opens the drive's menu.
@@ -493,7 +475,7 @@ export function Sidebar({
 
   // ---- finding a connection by typing
   const [query, setQuery] = useState("");
-  // the connection clicked once: marked, with its Open button
+  // the row clicked once: marked (a double click, ↵ or its menu's Open opens it)
   const [chosenId, setChosenId] = useState<string | null>(null);
   const choice: Choice = { chosen: chosenId, choose: setChosenId, paneEmpty };
   // something else opened (Open on another row, a double click, ⌘K, the pane switched): the mark goes
@@ -780,8 +762,7 @@ export function Sidebar({
                   >
                     <Icon name={f.prefix ? "folder" : rootIcon(f.profileId, f.bucket)} size={14} />
                     <span className="side-label">{f.name}</span>
-                    {p && !local && !paneEmpty && <OpenButton onOpen={open} shown={marked} />}
-                    {onRemoveFavorite && !marked && (
+                    {onRemoveFavorite && (
                       <button
                         className="icon-btn side-hide"
                         onClick={(e) => {
@@ -1034,8 +1015,8 @@ function DeviceRoots({
 
 /**
  * One connection in the sidebar. A server (one root) is a place like a bucket: a click marks it
- * with an Open button (a click alone never replaces what the pane shows), a double click, ↵ or
- * Open opens it, and into an empty pane a click opens at once. One with buckets (or drives) never
+ * (a click alone never replaces what the pane shows), a double click, ↵ or
+ * the menu's Open opens it, and into an empty pane a click opens at once. One with buckets (or drives) never
  * opens itself: its row folds open on them, and each bucket row opens that bucket.
  */
 function SidebarConnection({
@@ -1095,7 +1076,7 @@ function SidebarConnection({
   onPick?(p: Profile): void;
   /** the row's drag handlers (useConnectionDrag) */
   dragProps?: React.HTMLAttributes<HTMLDivElement>;
-  /** clicked once: marked, with an Open button (a click alone doesn't replace what the pane shows) */
+  /** clicked once: marked (a click alone doesn't replace what the pane shows) */
   choice?: Choice;
 }) {
   const paneEmpty = choice?.paneEmpty ?? false;
@@ -1167,7 +1148,6 @@ function SidebarConnection({
         </span>
         {p.pinned && <Icon name="pin" size={11} className="pin-mark" />}
         {/* before the marks after it, so they stay put when it appears */}
-        {asks && <OpenButton onOpen={open_} shown={chosen} />}
         <DriveBadge m={findMount(mounts, p.id, "", "")} onMenu={onDriveMenu} />
         {p.kind === "sftp" && <TunnelBadge p={p} />}
         {/* an icon, not a word: the sidebar is narrow and the name must stay readable */}
@@ -1236,7 +1216,6 @@ function SidebarConnection({
                 <span className="side-label" title={own ? b : undefined}>
                   {rootLabel(p.id, b)}
                 </span>
-                {!!choice && !paneEmpty && !here && <OpenButton onOpen={openIt} shown={marked} />}
                 <DriveBadge m={findMount(mounts, p.id, b, "")} onMenu={onDriveMenu} />
               </div>
             );
