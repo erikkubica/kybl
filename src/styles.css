@@ -604,7 +604,9 @@ button.crumb:hover {
 .search input {
   flex: 1;
   min-width: 0;
-  height: auto;
+  /* a set line (see .ctx-find-input): the caret is the same before and after typing */
+  height: 18px;
+  line-height: 18px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -4563,7 +4565,9 @@ body.dragging-items * {
 }
 .ctx-find .ctx-find-input,
 .ctx-find .ctx-find-input:focus {
-  height: auto;
+  /* a set line, not auto: WebKit draws an empty field's caret shorter and higher than a typed one's */
+  height: 18px;
+  line-height: 18px;
   padding: 0;
   border: 0;
   box-shadow: none;
