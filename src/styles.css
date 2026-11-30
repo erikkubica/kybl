@@ -414,9 +414,13 @@ code {
   display: flex;
   align-items: center;
   gap: 1px;
-  /* 38 px of row under the active pane's 3 px accent line (shell.css), kept on every pane so none shifts */
+  /* the same height on every pane; the active one's row sits under its 3 px accent line (shell.css),
+     the others' is centered (so nothing jumps but 1.5 px) */
   height: 41px;
   padding: 3px 6px 0;
+}
+.browser-pane:not(.is-active) .toolbar {
+  padding-top: 0;
 }
 .toolbar > .icon-btn {
   width: 26px;
