@@ -123,6 +123,9 @@ export function TerminalSlot(p: TerminalSlotProps) {
           }
         />
         <div className="spacer" />
+        <button className="icon-btn" onClick={more} title="Terminal actions" aria-label="Terminal actions" aria-haspopup="menu">
+          <Icon name="more" />
+        </button>
         <button className="icon-btn" onClick={p.onFolders} title={`Folders on ${p.connName}`} aria-label={`Folders on ${p.connName}`}>
           <Icon name="folder" />
         </button>
@@ -137,9 +140,6 @@ export function TerminalSlot(p: TerminalSlotProps) {
           aria-haspopup="menu"
         >
           <Icon name="dual-pane" />
-        </button>
-        <button className="icon-btn" onClick={more} title="Terminal actions" aria-label="Terminal actions" aria-haspopup="menu">
-          <Icon name="more" />
         </button>
       </Header>
       <div className="content term-content">

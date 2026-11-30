@@ -196,7 +196,6 @@ export function BrowserPane(p: BrowserPaneProps) {
         onClearSearch={actions.clearSearch}
         dual={p.dual}
         onPanes={p.onPanes}
-        onTerminal={p.onTerminal}
         panesItems={p.panesItems}
         provider={pane.profile?.provider}
         connName={pane.profile?.name}
@@ -322,7 +321,7 @@ export function BrowserPane(p: BrowserPaneProps) {
         )}
       </div>
       {/* under the list and the info panel alike */}
-      {profile && bucket != null && <PaneStatusBar pane={pane} />}
+      {profile && bucket != null && <PaneStatusBar pane={pane} onTerminal={p.onTerminal} />}
 
       {pane.quick && pane.quickIndex >= 0 && profile && bucket != null && (
         <QuickLook

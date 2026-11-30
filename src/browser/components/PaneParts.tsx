@@ -110,7 +110,7 @@ export function PaneBanners({ pane }: { pane: Pane }) {
 }
 
 /** Item count and size, the selection, the whole folder's size and what is loading. */
-export function PaneStatusBar({ pane }: { pane: Pane }) {
+export function PaneStatusBar({ pane, onTerminal }: { pane: Pane; onTerminal?: () => void }) {
   const { ent, sel, busy, busyStop, prefix } = pane;
   const { entries, search, stale, filter, moreOnServer, lst, needsAll, loadedCount, sortCapped, hasMore } = ent;
   const { selected, selectedEntries } = sel;
@@ -184,6 +184,12 @@ export function PaneStatusBar({ pane }: { pane: Pane }) {
           <Icon name="density" size={17} />
         </button>
       </span>
+      {/* a terminal in this folder (or on this computer where the connection can't have one) */}
+      {onTerminal && (
+        <button type="button" className="statusbar-btn" onClick={onTerminal} title={keys("Terminal (⌘J)")} aria-label="Terminal">
+          <Icon name="terminal" size={17} />
+        </button>
+      )}
       {/* the folder's info panel (connection, path, git), remembered for this pane */}
       <button
         type="button"
