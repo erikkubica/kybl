@@ -432,7 +432,8 @@ code {
 }
 /* Back / Forward at the start of a pane's header: narrower than the other buttons */
 .toolbar > .icon-btn.nav-btn {
-  width: 20px;
+  width: 24px;
+  height: 24px;
 }
 .icon-btn.nav-btn + .nav-btn {
   margin-right: 2px;
