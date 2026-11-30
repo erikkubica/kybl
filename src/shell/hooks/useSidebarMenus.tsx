@@ -467,47 +467,55 @@ export function useSidebarMenus(h: UseSidebarMenusDeps) {
           : pane.prefix
             ? [{ type: "item", label: "Top folder", icon: "arrow-up", onClick: () => open(cur, pane.bucket ?? "") }]
             : [];
-    h.dialogs.menu(x, y, [
-      ...up,
-      ...(up.length ? [{ type: "sep" } as MenuItem] : []),
-      // pinned, recent, groups, then the rest, with a search over all of them (organizeMenu.ts)
-      ...connectionMenuItems(h.profiles, {
-        recent: h.recents.recent,
-        skipRecent: pane.profile?.id,
-        row: (p, nested): MenuItem => {
-          const current = pane.profile?.id === p.id;
-          const single = rootsMode(p, peekCaps(p.id)) === "single";
-          // inside a group (and in search results) a menu can't go another level down for the
-          // buckets: the row opens the connection, and its buckets are in the pane
-          if (single || nested) {
-            return {
-              type: "item",
-              label: p.name,
-              checked: current || undefined,
-              onClick: () =>
-                // an SSH connection opens as its terminal, here as from the sidebar
-                isShellConn(p) && !current
-                  ? (h.setActiveId(id), h.term.shellIn(id, p.id))
-                  : single
-                    ? open(p, "")
-                    : (h.setActiveId(id), void h.connectIn(id, p), h.focusSoon(id)),
-            };
-          }
+    // pinned, recent, groups, then the rest, with a search over all of them (organizeMenu.ts)
+    const conns = connectionMenuItems(h.profiles, {
+      recent: h.recents.recent,
+      skipRecent: pane.profile?.id,
+      row: (p, nested): MenuItem => {
+        const current = pane.profile?.id === p.id;
+        const single = rootsMode(p, peekCaps(p.id)) === "single";
+        // inside a group (and in search results) a menu can't go another level down for the
+        // buckets: the row opens the connection, and its buckets are in the pane
+        if (single || nested) {
           return {
-            type: "submenu",
-            label: current ? `${p.name} ✓` : p.name,
-            items: async () => {
-              const names = h.conns.bucketsBy[p.id]?.names?.length ? h.conns.bucketsBy[p.id].names : await h.conns.loadBuckets(p).catch(() => [] as string[]);
-              const hidden = new Set(h.conns.hiddenBuckets[p.id] ?? []);
-              const shown = names.filter((b) => !hidden.has(b));
-              return rootMenuItems(p, shown, current ? pane.bucket : null, (b) => open(p, b), id);
-            },
+            type: "item",
+            label: p.name,
+            checked: current || undefined,
+            onClick: () =>
+              // an SSH connection opens as its terminal, here as from the sidebar
+              isShellConn(p) && !current
+                ? (h.setActiveId(id), h.term.shellIn(id, p.id))
+                : single
+                  ? open(p, "")
+                  : (h.setActiveId(id), void h.connectIn(id, p), h.focusSoon(id)),
           };
-        },
-      }),
-      { type: "sep" },
-      { type: "item", label: "New connection…", icon: "plus", onClick: () => h.setConnDialog({ profile: null }) },
-    ]);
+        }
+        return {
+          type: "submenu",
+          label: current ? `${p.name} ✓` : p.name,
+          items: async () => {
+            const names = h.conns.bucketsBy[p.id]?.names?.length ? h.conns.bucketsBy[p.id].names : await h.conns.loadBuckets(p).catch(() => [] as string[]);
+            const hidden = new Set(h.conns.hiddenBuckets[p.id] ?? []);
+            const shown = names.filter((b) => !hidden.has(b));
+            return rootMenuItems(p, shown, current ? pane.bucket : null, (b) => open(p, b), id);
+          },
+        };
+      },
+    });
+    // the search field stays first (the menu draws it at the top), the way up right under it
+    const search = conns[0]?.type === "search" ? [conns[0]] : [];
+    h.dialogs.menu(
+      x,
+      y,
+      tidyMenu([
+        ...search,
+        ...up,
+        { type: "sep" },
+        ...conns.slice(search.length),
+        { type: "sep" },
+        { type: "item", label: "New connection…", icon: "plus", onClick: () => h.setConnDialog({ profile: null }) },
+      ]),
+    );
   };
   /** "Add to favorites" (or Remove) for the top of root `b` of `p`. */
   const favItem = (p: Profile, b: string): MenuItem => {

@@ -6,6 +6,8 @@
  * `Organized` their own way.
  */
 import type { MenuItem } from "../../ui/components/Dialogs";
+import type { IconName } from "../../ui/components/Icons";
+import { isShellConn } from "./kinds";
 import type { Profile } from "../../core/types";
 import { findConnections } from "./groups";
 import { holdingGroups, organize, type OrganizeOptions } from "./organize";
@@ -21,7 +23,31 @@ export type ConnectionMenuOptions = OrganizeOptions & {
   row: (p: Profile, nested: boolean) => MenuItem;
 };
 
-export function connectionMenuItems(profiles: Profile[], o: ConnectionMenuOptions): MenuItem[] {
+/** A connection's icon in a menu, by its kind: rows without one looked like the contents of a group above them. */
+export function connIcon(p: Pick<Profile, "kind" | "provider">): IconName {
+  if (isShellConn(p)) return "terminal";
+  switch (p.kind) {
+    case "local":
+      return "laptop";
+    case "ftp":
+    case "sftp":
+    case "webdav":
+      return "server";
+    default:
+      // S3 and the other object stores, the cloud drives
+      return "cloud";
+  }
+}
+
+export function connectionMenuItems(profiles: Profile[], options: ConnectionMenuOptions): MenuItem[] {
+  // every connection row has its kind's icon (a row's own icon, or a tick, wins)
+  const o: ConnectionMenuOptions = {
+    ...options,
+    row: (p, nested) => {
+      const r = options.row(p, nested);
+      return (r.type === "item" || r.type === "submenu") && !r.icon ? { ...r, icon: connIcon(p) } : r;
+    },
+  };
   const org = organize(profiles, o);
   const out: MenuItem[] = [];
   // the search field shows once the list is long enough to need it (the menu draws it)
@@ -47,6 +73,8 @@ export function connectionMenuItems(profiles: Profile[], o: ConnectionMenuOption
   for (const g of groups) {
     out.push({ type: "submenu", label: `${g.label} (${g.items.length})`, icon: "folder", items: () => g.items.map((p) => o.row(p, true)) });
   }
+  // the connections in no group, apart from the groups: right under a group they read as its contents
+  if (groups.length && org.items.length) out.push({ type: "sep" });
   out.push(...org.items.map((p) => o.row(p, false)));
   return out;
 }
