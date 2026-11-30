@@ -520,11 +520,12 @@ export function useEntryActions(pane: PaneCore, env: PaneEnv) {
       { type: "item", label: "Duplicate", icon: "duplicate", hint: "⌘D", onClick: () => void ops.duplicate(list) },
       { type: "item", label: one ? "Rename…" : `Rename ${list.length} items…`, icon: "edit", hint: "F2", onClick: () => rename(list) },
       sep,
-      // 3. send it elsewhere: Copy to ▸ / Move to ▸ (the other panes, any folder), one level up
+      // 3. send it elsewhere: Copy to ▸ / Move to ▸ (one level up, the other panes, any folder)
       ...(env.extraItemItems?.(list) ?? []),
       // one picker for any folder: this connection's (any bucket or drive), or another connection
       !env.extraItemItems && { type: "item", label: "Copy or move to…", icon: "copy-to", onClick: () => askMove(list, "copy") },
-      !!prefix && !search && {
+      // without Copy to ▸ / Move to ▸ (which list the folder above first), one level up on its own
+      !env.extraItemItems && !!prefix && !search && {
         type: "item",
         label: `Move to “${destLabel(parentPrefix(prefix), bucket, profile.id)}”`,
         icon: "arrow-up",

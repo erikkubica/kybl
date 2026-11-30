@@ -42,8 +42,8 @@ const modalsChanged = () => modalWatchers.forEach((f) => f());
  * portaled from a connection's error). The phone counts them so back (Android's button, the
  * history) closes them first instead of leaving the screen under them.
  */
-/** How tall a menu or submenu gets before it scrolls (its find field stays on top): about 15 rows, less in a short window. */
-const MENU_MAX_H = 480;
+/** How tall a menu or submenu gets before it scrolls (its find field stays on top): a file's or folder's whole menu fits, a long list of connections scrolls; less in a short window. */
+const MENU_MAX_H = 600;
 const menuMaxHeight = () => Math.min(MENU_MAX_H, window.innerHeight - 24);
 
 export function useFreeModals(): number {
