@@ -433,6 +433,16 @@ code {
 .icon-btn.nav-btn + .nav-btn {
   margin-right: 2px;
 }
+/* the path's first step with the connection's badge: one pill that opens the switcher */
+.crumb.crumb-lead {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-left: 0;
+}
+.crumb.crumb-lead .pbadge {
+  pointer-events: none;
+}
 /* the header's connection badge: as tall as the path's steps and the buttons beside it */
 .toolbar .pbadge {
   width: 26px;

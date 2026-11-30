@@ -27,7 +27,10 @@ export function PathBar({
   after,
   compact = false,
   className = "",
+  lead,
 }: {
+  /** the first step as the connection's switcher: its badge before the name, and a click opens the menu */
+  lead?: { badge: ReactNode; title: string; label: string; onClick: (x: number, y: number) => void };
   /** the steps, the place on screen last */
   crumbs: Crumb[];
   /** typing a path (same rules as Go to folder); without it the last step is plain */
@@ -144,6 +147,28 @@ export function PathBar({
     const isLast = i === n - 1;
     const first = i === 0;
     const iconOnly = first && iconFirst;
+    if (first && lead)
+      return (
+        <span key={i} className={`crumb-wrap crumb-root ${isLast ? "crumb-here" : ""}`}>
+          <button
+            type="button"
+            className={`crumb crumb-top crumb-lead ${isLast ? "current" : ""} ${c.muted ? "muted" : ""}`}
+            title={lead.title}
+            aria-label={lead.label}
+            aria-haspopup="menu"
+            data-drop={c.drop}
+            onClick={(e) => lead.onClick(...below(e.currentTarget))}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (n > 1) stepsMenu(...below(e.currentTarget), crumbs, true);
+            }}
+          >
+            {lead.badge}
+            <span className="crumb-label">{c.label}</span>
+          </button>
+        </span>
+      );
     return (
       <span key={i} className={`crumb-wrap ${first ? "crumb-root" : ""} ${isLast ? "crumb-here" : ""} ${iconOnly ? "icon-only" : ""}`}>
         {!first && sep}
@@ -202,7 +227,8 @@ export function PathBar({
         {crumbs.map((c, i) => (
           <span key={i} className="crumb-wrap">
             {i > 0 && sep}
-            <span className={`crumb ${i === n - 1 ? "current" : ""}`}>
+            <span className={`crumb ${i === n - 1 ? "current" : ""} ${i === 0 && lead ? "crumb-lead" : ""}`}>
+              {i === 0 && lead && lead.badge}
               {i === 0 && iconFirst && c.icon ? <Icon name={c.icon} size={15} /> : <span className="crumb-label">{c.label}</span>}
             </span>
           </span>

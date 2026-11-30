@@ -445,7 +445,10 @@ export function useSidebarMenus(h: UseSidebarMenusDeps) {
       ...extra,
     ];
   };
-  /** The badge before a pane's path: every connection, each with its buckets, opened in that pane. */
+  /**
+   * The connection at the start of a pane's path: up to its buckets (or its top), then every
+   * connection, each with its buckets, opened in that pane.
+   */
   const switchMenu = (id: PaneId, x: number, y: number) => {
     const pane = h.paneById(id);
     const open = (p: Profile, b: string) => {
@@ -453,7 +456,20 @@ export function useSidebarMenus(h: UseSidebarMenusDeps) {
       pane.openBucket(p, b);
       h.focusSoon(id);
     };
+    // what a click on the connection's name did before it opened this menu
+    const cur = pane.profile;
+    const mode = cur ? rootsMode(cur, peekCaps(cur.id)) : null;
+    const up: MenuItem[] =
+      !cur || pane.bucket == null
+        ? []
+        : mode !== "single"
+          ? [{ type: "item", label: mode === "drives" ? "All folders and drives" : "All buckets", icon: mode === "drives" ? "folder" : "bucket", onClick: () => pane.showConnection(cur.id) }]
+          : pane.prefix
+            ? [{ type: "item", label: "Top folder", icon: "arrow-up", onClick: () => open(cur, pane.bucket ?? "") }]
+            : [];
     h.dialogs.menu(x, y, [
+      ...up,
+      ...(up.length ? [{ type: "sep" } as MenuItem] : []),
       // pinned, recent, groups, then the rest, with a search over all of them (organizeMenu.ts)
       ...connectionMenuItems(h.profiles, {
         recent: h.recents.recent,

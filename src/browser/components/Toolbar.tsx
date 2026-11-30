@@ -232,27 +232,28 @@ export function Toolbar({
     >
       <div className={`toolbar ${searchOpen ? "search-open" : ""}`}>
         {onBack && onForward && <NavButtons onBack={onBack} onForward={onForward} canBack={canBack} canForward={canForward} />}
-        {onSwitchConnection && (
-          <>
-            <button
-              className="icon-btn conn-switch"
-              onClick={(e) => onSwitchConnection(...anchorOf(e))}
-              title={connName ? `${connName} · ${switchLabel[0].toLowerCase()}${switchLabel.slice(1)}` : switchLabel}
-              aria-label={switchLabel}
-              aria-haspopup="menu"
-            >
-              {/* no connection yet: a plain mark, not the S3 badge an unknown kind would fall back to */}
-              {connName === undefined ? (
-                <span className="pbadge none" aria-hidden="true">
-                  <Icon name="link" size={12} />
-                </span>
-              ) : (
-                <ProviderBadge provider={provider} />
-              )}
-            </button>
-          </>
-        )}
-        <PathBar crumbs={crumbs.length ? crumbs : [{ label: "No connection", muted: true }]} onGoTo={onGoTo} goTo={goTo} after={afterPath} />
+        <PathBar
+          crumbs={crumbs.length ? crumbs : [{ label: "No connection", muted: true }]}
+          onGoTo={onGoTo}
+          goTo={goTo}
+          after={afterPath}
+          lead={
+            onSwitchConnection && {
+              // no connection yet: a plain mark, not the S3 badge an unknown kind would fall back to
+              badge:
+                connName === undefined ? (
+                  <span className="pbadge none" aria-hidden="true">
+                    <Icon name="link" size={12} />
+                  </span>
+                ) : (
+                  <ProviderBadge provider={provider} />
+                ),
+              title: connName ? `${connName} · ${switchLabel[0].toLowerCase()}${switchLabel.slice(1)}` : switchLabel,
+              label: connName ? `${connName}, ${switchLabel[0].toLowerCase()}${switchLabel.slice(1)}` : switchLabel,
+              onClick: onSwitchConnection,
+            }
+          }
+        />
 
         <div className="spacer" />
 

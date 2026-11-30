@@ -103,7 +103,7 @@ Top to bottom (in the full sidebar):
 
 **What each pane shows**
 - **Header toolbar** (also the drag handle for moving the pane), left to right:
-  - Connection badge button (opens a menu of every connection, each with its buckets as a submenu, to switch the pane; an SSH connection opens as its terminal there).
+  - The path's first step is the connection's badge and name in one pill: it opens a menu with "All buckets" ("All folders and drives" on This Mac and cloud drives; "Top folder" inside a single-root connection) and every connection, each with its buckets as a submenu, to switch the pane; an SSH connection opens as its terminal there.
   - The path (`PathBar`, steps from `src/browser/lib/crumbs.ts`, the same for every connection): the connection's name (its buckets or places; a one-root server's top), the bucket, drive or place, then the folders; an archive continues the path it is in (This Mac › Downloads › site-backup.zip › …). Every step is clickable. When the pane is narrow the steps nearest the top fold into "…" one by one (a click lists them); the last step's click types a path (Go to folder, Shift+Cmd+G), and right-click or Cmd-click lists every step. Phones use the same bar.
   - A git branch chip after the path when the folder is in a git repo.
   - "..." more actions (also holds items the narrow pane folded away, such as Add to favorites). A right-click anywhere on the header (not the path or the search field) opens the same menu at the pointer; a terminal pane's header does the same with its own "…" menu.
@@ -389,7 +389,7 @@ Column picker: Name (always on), Size, Modified, Kind, Storage class (S3-compati
 | A section heading's button | Sort by, with that section's choices. |
 | A mounted-drive badge | The drive group below. |
 | A favorite | No right-click menu; it has a hover × button, "Remove from favorites". |
-| The pane's connection badge (before the path) | Pinned connections, recent ones, groups and the rest, with a search over all of them; each connection with buckets is a submenu of them (current one ticked, "New bucket…" or "Open bucket by name…" at its foot), and "New connection…" last. |
+| The pane's connection (badge and name, the path's first step) | "All buckets" (or "All folders and drives", or "Top folder"), then pinned connections, recent ones, groups and the rest, with a search over all of them; each connection with buckets is a submenu of them (current one ticked, "New bucket…" or "Open bucket by name…" at its foot), and "New connection…" last. |
 | A workspace tab | Rename (F2), Settings…, Duplicate, Close workspace, Close other workspaces. |
 
 The drive group appears in folder, bucket and connection menus. Not yet a drive: "Mount as drive…". Mounted: a heading "Mounted as drive “name”" with "Show drive in Finder" and "Eject" ("Unmount" off macOS). Mounting: a "Mounting as drive…" heading and "Drive settings…". Failed: "Try mounting again" and "Drive settings…" (or "Another copy of Kybl has this drive"). Ejected but still saved: "Mount as drive".
