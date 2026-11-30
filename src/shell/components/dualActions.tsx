@@ -204,15 +204,18 @@ export function makeDualActions(get: () => DualContext) {
     void sendItems(src.ops, src.here, list, mode, destPlace(t.loc), t.loc.prefix, get(), () => rememberSent(t.loc));
   };
 
-  /** The rows of Copy to ▸ / Move to ▸: the targets under small headings, then the folder picker. */
+  /** The rows of Copy to ▸ / Move to ▸: the targets (under small headings when there are several kinds), then the folder picker. */
   const targetItems = (id: PaneId, list: Entry[], mode: "copy" | "move"): MenuItem[] => {
     const c = get();
     const out: MenuItem[] = [];
     let group: string | null = null;
-    for (const t of targets(id, list, mode)) {
+    const all = targets(id, list, mode);
+    // headings only tell groups apart: with one kind of place (only open panes, say) there's none
+    const headed = new Set(all.map((t) => t.group)).size > 1;
+    for (const t of all) {
       if (t.group !== group) {
         if (group) out.push({ type: "sep" });
-        out.push({ type: "label", label: t.group });
+        if (headed) out.push({ type: "label", label: t.group });
         group = t.group;
       }
       const name = t.loc.prefix ? destLabel(t.loc.prefix, t.loc.bucket, t.loc.profileId) : rootName(t.loc.profileId, t.loc.bucket);
