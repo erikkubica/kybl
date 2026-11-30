@@ -60,15 +60,17 @@ export function connectionMenuItems(profiles: Profile[], options: ConnectionMenu
           .map((f): MenuItem => ({ ...(o.row(f.p, true) as Extract<MenuItem, { type: "item" }>), detail: f.detail })),
     });
   }
+  // rows above (the find field is drawn with a line of its own under it)
+  const rowsAbove = () => out.some((it) => it.type !== "search");
   const section = (label: string, list: Profile[]) => {
     if (!list.length) return;
-    if (out.length) out.push({ type: "sep" });
+    if (rowsAbove()) out.push({ type: "sep" });
     out.push({ type: "label", label }, ...list.map((p) => o.row(p, false)));
   };
   section("Pinned", org.pinned);
   section("Recent", org.recent);
   const groups = holdingGroups(org.groups);
-  const labelled = out.length > 0 && (groups.length > 0 || org.items.length > 0);
+  const labelled = rowsAbove() && (groups.length > 0 || org.items.length > 0);
   if (labelled) out.push({ type: "sep" });
   for (const g of groups) {
     out.push({ type: "submenu", label: `${g.label} (${g.items.length})`, icon: "folder", items: () => g.items.map((p) => o.row(p, true)) });

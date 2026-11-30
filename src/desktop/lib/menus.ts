@@ -9,7 +9,8 @@ export function tidyMenu(items: (MenuItem | false | null | undefined)[]): MenuIt
   const out: MenuItem[] = [];
   for (const it of items) {
     if (!it) continue;
-    if (it.type === "sep" && (out.length === 0 || out[out.length - 1].type === "sep")) continue;
+    // none at the top, two in a row, or under the find field (it has its own line)
+    if (it.type === "sep" && (out.length === 0 || out[out.length - 1].type === "sep" || out[out.length - 1].type === "search")) continue;
     out.push(it);
   }
   while (out.length && out[out.length - 1].type === "sep") out.pop();

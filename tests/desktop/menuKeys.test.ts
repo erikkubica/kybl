@@ -1,7 +1,7 @@
 // Menu-bar accelerators handed back as keydowns (src/desktop/lib/menus.ts). Run: pnpm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MENU_ACCELERATORS, menuByKey, menuKeydown } from "../../src/desktop/lib/menus.ts";
+import { MENU_ACCELERATORS, menuByKey, menuKeydown, tidyMenu } from "../../src/desktop/lib/menus.ts";
 
 test("letters, with and without Shift", () => {
   assert.deepEqual(pick(menuKeydown("duplicate")), { key: "d", code: "KeyD", metaKey: true, shiftKey: false, altKey: false });
@@ -35,3 +35,12 @@ function pick(e: KeyboardEventInit | null) {
   assert.ok(e);
   return { key: e.key, code: e.code, metaKey: e.metaKey, shiftKey: e.shiftKey, altKey: e.altKey };
 }
+
+test("tidyMenu drops a separator at the top, a second one in a row, one under the find field, and one at the end", () => {
+  const item = (label: string) => ({ type: "item" as const, label, onClick: () => {} });
+  const search = { type: "search" as const, find: () => [] };
+  const kinds = (items: ReturnType<typeof tidyMenu>) => items.map((it) => (it.type === "item" ? it.label : it.type));
+  assert.deepEqual(kinds(tidyMenu([{ type: "sep" }, item("a"), { type: "sep" }, { type: "sep" }, item("b"), { type: "sep" }])), ["a", "sep", "b"]);
+  // a connection's top level has nothing between the find field and the connections
+  assert.deepEqual(kinds(tidyMenu([search, { type: "sep" }, item("This Mac")])), ["search", "This Mac"]);
+});
