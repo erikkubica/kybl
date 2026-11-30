@@ -241,7 +241,8 @@ function usePaneCore(env: PaneEnv) {
   const upRoot = profile && bucket ? localParent(profile.id, bucket) : null;
 
   const historyStep = (delta: number) => {
-    const to = loc.history.step(delta);
+    // the connection's roots on screen (no place of their own in the history): Back goes to the place they were opened from
+    const to = delta < 0 && bucket == null && profile ? loc.history.step(0) : loc.history.step(delta);
     if (!to && delta < 0) envRef.current.backPast?.();
     const p = to && (profiles.find((x) => x.id === to.profileId) ?? archiveProfile(to.profileId, profiles, THIS_MAC));
     if (to && p) go(p, to.bucket, to.prefix, { history: false });
@@ -511,6 +512,8 @@ function usePaneCore(env: PaneEnv) {
     [select, selRef, beginDrag],
   );
 
+  /** at the top of a root of a connection with several (S3's buckets, a computer's drives): up is the list of them */
+  const toRoots = !prefix && !upRoot && !archive.inArchive && !!profile && bucket != null && rootsMode(profile, caps) !== "single";
   const pane = {
     id: env.id,
     profile,
@@ -520,7 +523,7 @@ function usePaneCore(env: PaneEnv) {
     prefix,
     here,
     crumbs,
-    history: { ...loc.history, canBack: loc.history.canBack || !!env.canBackPast?.() },
+    history: { ...loc.history, canBack: loc.history.canBack || (bucket == null && !!profile && loc.history.hasCurrent) || !!env.canBackPast?.() },
     savedLocation: loc.saved,
     sort,
     ent,
@@ -577,7 +580,7 @@ function usePaneCore(env: PaneEnv) {
     archive,
     /** what the list shows while searching is relative to the search's folder */
     relBase: search ? search.loc.prefix : null,
-    canUp: !search && (!!prefix || !!upRoot || archive.inArchive),
+    canUp: !search && (!!prefix || !!upRoot || archive.inArchive || toRoots),
     goUp: () => {
       if (search) return;
       if (prefix) return navigate(parentPrefix(prefix));
@@ -585,6 +588,8 @@ function usePaneCore(env: PaneEnv) {
       if (archive.upFromTop()) return;
       // this computer's Documents at its top goes on up to Home (or the disk), selecting it there
       if (upRoot && profile && bucket != null) go(profile, upRoot.root, upRoot.prefix, { selectKey: upRoot.prefix + bucket.replace(/\\/g, "/").replace(/\/+$/, "").split("/").pop() + "/" });
+      // a bucket's top goes up to the connection's buckets, as its name in the path does
+      else if (toRoots) showConnection(profile!.id);
     },
   };
   return pane;

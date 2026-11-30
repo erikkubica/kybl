@@ -59,6 +59,8 @@ export function useHistory() {
     save,
     load,
     canBack: index.current > 0,
+    /** a place is current (Back from a connection's root list returns to it) */
+    hasCurrent: index.current >= 0,
     canForward: index.current < stack.current.length - 1,
   };
 }
