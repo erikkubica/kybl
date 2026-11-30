@@ -27,7 +27,7 @@ import { DeleteControl } from "./DeleteControl";
 import { HostKeySheet, type HostKeyAsk } from "./HostKeySheet";
 import { AllowPlainFtpButton, TrustCertButton } from "./CertTrustSheet";
 import "./connections.css";
-import { appImageMode, connImageMode, IMAGE_MODES, imageModeLabel, setConnImageMode, setSharedPlaceholders, SHARE_PLACEHOLDERS_TEXT, sharedPlaceholdersOn, type ImageMode } from "../../thumbs/imageMode";
+import { appImageMode, connImageMode, IMAGE_MODES, setConnImageMode, setSharedPlaceholders, SHARE_PLACEHOLDERS_TEXT, sharedPlaceholdersOn, type ImageMode } from "../../thumbs/imageMode";
 
 export type ConnectionDialogProps = {
   initial: Profile | null;
@@ -464,7 +464,7 @@ function KeyedForm({
               onDirty();
             }}
             options={[
-              { value: "app", label: `As in Settings (${imageModeLabel(appImageMode())})` },
+              { value: "app", label: "Global settings" },
               ...IMAGE_MODES.map((m) => ({ value: m.id as ImageMode | "app", label: m.label })),
             ]}
           />

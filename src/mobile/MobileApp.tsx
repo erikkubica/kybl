@@ -1371,7 +1371,7 @@ export default function MobileApp() {
     const own = connImageMode(p.id);
     const shared = sharedPlaceholdersOn(p.id);
     const items: SheetItem[] = [
-      { icon: own === null ? "check" : "photos", label: `As in Settings (${imageModeLabel(settings.imageMode)})`, run: () => setConnImageMode(p.id, null) },
+      { icon: own === null ? "check" : "photos", label: "Global settings", run: () => setConnImageMode(p.id, null) },
       ...IMAGE_MODES.map((m): SheetItem => ({ icon: own === m.id ? "check" : "photos", label: m.label, run: () => setConnImageMode(p.id, m.id) })),
     ];
     // this phone's own files are never shared

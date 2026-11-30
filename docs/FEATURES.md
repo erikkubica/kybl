@@ -766,7 +766,7 @@ The form has two tabs, **Connection** (the kind's own fields) and **Options** (a
 - **Name** (optional; Kybl makes one up, such as "alice@files.example.com") is on the Connection tab.
 - **Group** (computers only): a sidebar folder; use `/` for nested groups such as `Clients/Acme`.
 - **A click opens** (SFTP and SSH): Files or Terminal. This is the difference between the SSH and SFTP types, so a saved SFTP server can become an SSH one.
-- **Photos in lists**: per connection, either "As in Settings" or one of the photo display modes.
+- **Photos in lists**: per connection, either "Global settings" or one of the photo display modes.
 - **Share placeholders with other devices** (behind "More…", shown when photos are on).
 - **Test connection** and **Save** buttons, and **Delete** when editing. Save only saves: nothing connects first (not even for an SFTP server whose key is not trusted yet; Test still connects, and the key is met on first use, where the error offers to trust it), and editing a connection only saves it while panes already on it refresh.
 - SSH is the SFTP form (sign-in, host key, tunnels) for a server that opens as a terminal; its badge reads SSH, SFTP's reads SFTP.
@@ -1588,7 +1588,7 @@ Not on phones: folders first toggle, list columns, concurrency or speed limits, 
 - **There are no row swipe-actions** (no swipe-to-delete or swipe-to-share). Row actions are the "..." sheet and long-press selection.
 - **Selection mode:** "N selected" with Done, and a bottom action bar: Share, Download, Move, Delete, More (Copy to..., Copy to another connection, Save to Photos). A single selected item offers its full action sheet.
 - **Item action sheet:** Share..., Open in..., Save to Photos (photos), Info, Download as ... (Google Docs exports), Rename, Move or copy..., Copy to another connection..., Select, Delete (danger). A bucket's menu has Hide / Show, Choose buckets to show and Copy / Move to…. Folders: Info, Add or Remove Favorite. Folder "More" sheet: Select, New folder, Refresh, Add or Remove from Favorites, Folder info, Copy / Move to….
-- **Connection "..." sheet:** Sign in again, Edit connection, Open (single-root) or Choose buckets to show, New bucket or Open bucket by name, Refresh buckets, Photos mode (As in Settings or its own), Share placeholders, Pin to the top, Move to group…, Copy / Move to…
+- **Connection "..." sheet:** Sign in again, Edit connection, Open (single-root) or Choose buckets to show, New bucket or Open bucket by name, Refresh buckets, Photos mode (Global settings or its own), Share placeholders, Pin to the top, Move to group…, Copy / Move to…
 - **Place menu** (Favorites or Recent): Add or Remove from Favorites, Remove from Recent.
 - Haptics for selection and success. The keyboard fits (the layout moves for it). Safe-area insets are respected (8 places). Text size follows the phone's setting too.
 
