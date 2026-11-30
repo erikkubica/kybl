@@ -455,7 +455,18 @@
   padding-top: 12px;
   border-top: 1px solid var(--border);
 }
-/* the active pane: an accent line along its top, and its selection in the accent colour */
+/* the active pane: an accent line along its top, and its selection in the accent colour; the
+   others: the same line, quiet (an empty strip there read as a gap above their header) */
+.browser-pane.is-inactive::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--border);
+  pointer-events: none;
+}
 .browser-pane.is-active::before {
   content: "";
   position: absolute;
