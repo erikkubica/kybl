@@ -425,6 +425,13 @@ code {
   align-self: stretch;
   min-width: 4px;
 }
+/* Back / Forward at the start of a pane's header: narrower than the other buttons */
+.icon-btn.nav-btn {
+  width: 22px;
+}
+.icon-btn.nav-btn + .nav-btn {
+  margin-right: 2px;
+}
 .icon-btn.conn-switch {
   display: inline-flex;
   align-items: center;

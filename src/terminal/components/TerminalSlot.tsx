@@ -8,6 +8,7 @@ import "./terminal.css";
 import { lazy, Suspense, type CSSProperties } from "react";
 import { Icon } from "../../ui/components/Icons";
 import type { MenuItem } from "../../ui/components/Dialogs";
+import { NavButtons } from "../../browser/components/Toolbar";
 import type { PaneId } from "../../browser/types";
 import { terminalAction, type TermSpec } from "../api";
 
@@ -48,6 +49,8 @@ export type TerminalSlotProps = {
   paneItems: () => MenuItem[];
   /** the split button: where a new pane goes, as a file pane's panes button */
   onPanes: (x: number, y: number) => void;
+  /** Back brought this terminal back over files: Forward goes to them again */
+  onForward?: () => void;
 };
 
 export function TerminalSlot(p: TerminalSlotProps) {
@@ -103,6 +106,7 @@ export function TerminalSlot(p: TerminalSlotProps) {
         }
       >
         <div className="toolbar">
+          {p.onForward && <NavButtons onBack={() => {}} onForward={p.onForward} canBack={false} canForward />}
           <button
             type="button"
             className="term-switch"

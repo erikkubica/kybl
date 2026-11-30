@@ -212,6 +212,10 @@ export function BrowserPane(p: BrowserPaneProps) {
         }
         searchPlaceholder={sr.mode === "contents" ? "Search inside files, ↵" : undefined}
         onGrip={p.onGrip}
+        onBack={() => pane.historyStep(-1)}
+        onForward={() => pane.historyStep(1)}
+        canBack={pane.history.canBack}
+        canForward={pane.history.canForward}
       />
 
       <PaneBanners pane={pane} />

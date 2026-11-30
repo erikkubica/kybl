@@ -19,6 +19,8 @@ import { handBackKey } from "../lib/handBackKey";
 
 export interface UseCommandsHostDeps {
   active: Pane;
+  /** the pane with the keyboard, a terminal too */
+  activeId: PaneId;
   allPanes: RefObject<Pane[]>;
   close: (id?: PaneId) => boolean;
   closeEditor: () => Promise<boolean>;
@@ -88,6 +90,8 @@ export function useCommandsHost(s: UseCommandsHostDeps) {
       "whats-new": () => openHelpLink(RELEASES_URL),
       "report-problem": () => openHelpLink(ISSUES_URL),
       "toggle-sidebar": s.toggleSidebar,
+      // a terminal has the keyboard: Back / Forward are its own (Forward: to files Back left), not the file pane's
+      ...(s.term.terms[s.activeId] ? { back: () => true, forward: () => s.term.forward(s.activeId) || true } : {}),
       "filter-connections": s.findConnection,
       // grid view: ⌘+ / ⌘− (and a pinch) size the tiles, as Finder's icon view
       // (a terminal has the keyboard: the menu bar took its ⌘+ / ⌘−, so it gets them back as keys)

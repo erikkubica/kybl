@@ -62,6 +62,10 @@ export function Toolbar({
   searchExtras,
   searchPlaceholder,
   onGrip,
+  onBack,
+  onForward,
+  canBack = false,
+  canForward = false,
 }: {
   /** the path on screen, as steps (lib/crumbs.ts); empty: no connection */
   crumbs: Crumb[];
@@ -116,6 +120,11 @@ export function Toolbar({
   switchLabel?: string;
   /** the badge before the folder's name: pick another connection or bucket for this pane */
   onSwitchConnection?: (x: number, y: number) => void;
+  /** Back / Forward through the pane's places (⌘[ / ⌘]); Back past the first one brings back a terminal it opened over */
+  onBack?: () => void;
+  onForward?: () => void;
+  canBack?: boolean;
+  canForward?: boolean;
   /** typing a path into the bar (Go to folder) */
   onGoTo?: (path: string) => void;
   /** what typing a path starts with, and its example */
@@ -222,6 +231,7 @@ export function Toolbar({
       }
     >
       <div className={`toolbar ${searchOpen ? "search-open" : ""}`}>
+        {onBack && onForward && <NavButtons onBack={onBack} onForward={onForward} canBack={canBack} canForward={canForward} />}
         {onSwitchConnection && (
           <>
             <button
@@ -362,5 +372,19 @@ export function Toolbar({
       </div>
       {working && <div className="progress-line" />}
     </header>
+  );
+}
+
+/** Back and Forward, at the start of a pane's header (a file pane's, or a terminal's that files opened over). */
+export function NavButtons({ onBack, onForward, canBack, canForward }: { onBack: () => void; onForward: () => void; canBack: boolean; canForward: boolean }) {
+  return (
+    <>
+      <button type="button" className="icon-btn nav-btn" onClick={onBack} disabled={!canBack} title={keys("Back (⌘[)")} aria-label="Back">
+        <Icon name="arrow-left" size={14} />
+      </button>
+      <button type="button" className="icon-btn nav-btn" onClick={onForward} disabled={!canForward} title={keys("Forward (⌘])")} aria-label="Forward">
+        <Icon name="arrow-right" size={14} />
+      </button>
+    </>
   );
 }

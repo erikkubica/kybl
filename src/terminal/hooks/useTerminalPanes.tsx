@@ -125,6 +125,8 @@ export function useTerminalPanes(initial: Layout) {
   /** Slot `id` keeps `place` behind its files (a workspace coming back), or nothing: that shell ends. */
   const setBehind = (id: PaneId, place: TermPlace | undefined) => {
     const had = behindRef.current[id];
+    // a slot closed or filled by a workspace: no files ahead of its terminal any more
+    if (!place) aheadRef.current.delete(id);
     if (place) behindRef.current[id] = { ...place, sid: place.sid ?? newSid() };
     else delete behindRef.current[id];
     // a shell no pane keeps any more ends (gc runs on a change of terms)
@@ -134,17 +136,30 @@ export function useTerminalPanes(initial: Layout) {
   const stepAside = (id: PaneId) => {
     const t = termsRef.current[id];
     if (!t) return false;
+    aheadRef.current.delete(id);
     setBehind(id, t);
     assign(id, undefined);
     return true;
   };
+  /** Terminals Back brought back over files: Forward goes to those files again (by slot). */
+  const aheadRef = useRef(new Set<PaneId>());
   /** The terminal behind slot `id`'s files comes back; false when there is none. */
   const bringBack = (id: PaneId) => {
     const t = behindRef.current[id];
     if (!t) return false;
     delete behindRef.current[id];
+    aheadRef.current.add(id);
     focusWhenShown(t.sid);
     assign(id, t);
+    return true;
+  };
+  /** whether Forward in terminal `id` goes to files */
+  const canForward = (id: PaneId) => aheadRef.current.has(id) && !!termsRef.current[id];
+  /** Terminal `id` steps aside again for the files Back left (where they were); false when there are none. */
+  const forward = (id: PaneId) => {
+    if (!canForward(id) || !stepAside(id)) return false;
+    host.current?.slot(id).historyStep(0);
+    host.current?.focus(id);
     return true;
   };
 
@@ -573,6 +588,7 @@ export function useTerminalPanes(initial: Layout) {
         note={t.follow ? (notes[t.sid] ?? null) : null}
         menu={h.menu}
         paneItems={() => h.paneItems(id)}
+        onForward={canForward(id) ? () => void forward(id) : undefined}
         onPanes={(x, y) => h.menu(x, y, h.panesItems(id))}
       />
     );
@@ -628,7 +644,7 @@ export function useTerminalPanes(initial: Layout) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { terms, setTerms, assign, behind, setBehind, stepAside, bringBack, host, open, openLocal, openFor, openRemote, shellIn, forget, toggle, items, runIn, dropTarget, drop, dropPaths, nameOf, gc, render };
+  return { terms, setTerms, assign, behind, setBehind, stepAside, bringBack, forward, canForward, host, open, openLocal, openFor, openRemote, shellIn, forget, toggle, items, runIn, dropTarget, drop, dropPaths, nameOf, gc, render };
 }
 
 /**
