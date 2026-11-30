@@ -11,6 +11,7 @@ import type { DragState } from "../hooks/useItemDrag";
 import { MAX_SORT_ITEMS } from "../hooks/useEntries";
 import { regexProblem } from "../lib/nameMatch";
 import type { Pane } from "../hooks/usePane";
+import { BranchChip } from "./DevMarks";
 
 /** Deep-search results, the filter's match count, and a failed reload above rows still shown. */
 export function PaneBanners({ pane }: { pane: Pane }) {
@@ -133,6 +134,8 @@ export function PaneStatusBar({ pane }: { pane: Pane }) {
           {totalSize > 0 ? ` · ${formatBytes(totalSize)}` : ""}
         </span>
       )}
+      {/* the git branch of a folder in a repository (on this computer, or a server's over SSH) */}
+      {pane.git.info && <BranchChip info={pane.git.info} />}
       {hereSize && !search && !stale && (
         <span title={hereSize.error}>
           ·{" "}

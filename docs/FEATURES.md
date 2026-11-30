@@ -105,7 +105,6 @@ Top to bottom (in the full sidebar):
 - **Header toolbar** (also the drag handle for moving the pane), left to right:
   - The path's first step is the connection's badge and name in one pill: it opens a menu with "All buckets" ("All folders and drives" on This Mac and cloud drives; "Top folder" inside a single-root connection) and every connection, each with its buckets as a submenu, to switch the pane; an SSH connection opens as its terminal there.
   - The path (`PathBar`, steps from `src/browser/lib/crumbs.ts`, the same for every connection): the connection's name (its buckets or places; a one-root server's top), the bucket, drive or place, then the folders; an archive continues the path it is in (This Mac › Downloads › site-backup.zip › …). Every step is clickable. When the pane is narrow the steps nearest the top fold into "…" one by one (a click lists them); the last step's click types a path (Go to folder, Shift+Cmd+G), and right-click or Cmd-click lists every step. Phones use the same bar.
-  - A git branch chip after the path when the folder is in a git repo.
   - "..." more actions (also holds items the narrow pane folded away, such as Add to favorites). A right-click anywhere on the header (not the path or the search field) opens the same menu at the pointer; a terminal pane's header does the same with its own "…" menu.
   - Upload or create menu (Upload files Cmd+U, Upload folder Shift+Cmd+U, New folder Shift+Cmd+N, New file Alt+Cmd+N; on This computer the upload items read Copy files here / Copy folders here and there are Move files here / Move folders here). Disabled for archives.
   - Sort and group menu: Sort by Name, Date modified, Date created, Size, Kind, Type; Ascending or Descending; Group by (None, Name, Kind, Type, Size, Date modified, Date created); Show hidden files (this-computer panes).
@@ -113,6 +112,7 @@ Top to bottom (in the full sidebar):
   - Terminal button (Cmd+J): this folder's shell, or a shell on this computer where the pane can't have one.
   - Panes button (menu: split four ways, make same size, move pane, close, close others).
 - **Status bar per pane** (not one for the whole window), shown under the list:
+  - The git branch chip (with ↑/↓ commits to push and pull) when the folder is in a git repo.
   - Item count and total size ("+" when the server has more); with a selection, both in one: "2 of 9 selected · 238 KB of 1.2 MB" (Esc clears it).
   - "Whole folder: X in N objects" (folder size, computed in the background), or "Adding up the folder..." or a failure note.
   - Middle: "Loading the rest of the folder... N so far" with spinner, "Sorted the first N items only", "In order: the first N items. More load as you scroll", and a busy line with a Stop button (long operations).
@@ -573,7 +573,7 @@ Opened by Open on a supported file, "Edit in Kybl", or Quick Look. Shows an unsa
 - **Group by** (Name, Kind, Type, Size, Date modified, Date created) draws headed groups in both views; clicking a heading selects its items. Grouping loads the whole folder, as sorting does.
 - Folders first (Settings, on by default). Dates in the format chosen in Settings (Friendly, System or a pattern). Sizes decimal (MB) or binary (MiB). Columns also set in Settings → Browsing.
 - Large S3 folders list in pages; the status bar says when only the first N items are loaded.
-- Git awareness on This computer: a branch chip next to the path and per-item marks (M modified, A added, D deleted, R renamed, C conflicted, U untracked, ignored; a dot on folders with changes inside).
+- Git awareness on This computer: a branch chip in the status bar and per-item marks (M modified, A added, D deleted, R renamed, C conflicted, U untracked, ignored; a dot on folders with changes inside).
 
 #### Sorting
 By Name, Date modified, Date created, Size, Kind or Type (the extension), ascending or descending: click a column header, or the Sort and group menu, or the palette ("Sort by Name / Date Modified / Size / Kind", "Reverse Sort Order"). Name sort starts ascending; Size, Modified and Kind sort descending when chosen from the palette. Sorting by size or date, and grouping, load the whole folder first (up to a limit).

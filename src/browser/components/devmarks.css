@@ -7,10 +7,10 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  /* gives way before the folder's name does, down to its icon */
+  /* in the status bar: gives way before the counts do, down to its icon */
   flex: 0 100 auto;
   min-width: 22px;
-  max-width: 160px;
+  max-width: 280px;
   height: 20px;
   margin-left: 2px;
   padding: 0 6px;
@@ -39,12 +39,6 @@
 .git-branch.detached .git-branch-name {
   font-family: var(--mono);
   font-size: 11px;
-}
-/* while searching, the field needs the room more than the branch does */
-@container (max-width: 760px) {
-  .toolbar:is(.search-open, :has(.search:focus-within)) > .git-branch {
-    display: none;
-  }
 }
 
 /* ---------------------------------------------------------------- status marks */

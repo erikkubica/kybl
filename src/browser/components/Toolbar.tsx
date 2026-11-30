@@ -61,7 +61,6 @@ export function Toolbar({
   goTo,
   favorite,
   onToggleFavorite,
-  afterPath,
   searchExtras,
   searchPlaceholder,
   onGrip,
@@ -135,8 +134,6 @@ export function Toolbar({
   /** the folder on screen is a favorite; the star toggles it */
   favorite?: boolean;
   onToggleFavorite?: () => void;
-  /** right after the path, on the same row (the git branch chip) */
-  afterPath?: ReactNode;
   /** inside the search field, before its clear button (Names / Contents) */
   searchExtras?: ReactNode;
   searchPlaceholder?: string;
@@ -278,7 +275,6 @@ export function Toolbar({
           crumbs={crumbs.length ? crumbs : [{ label: "No connection", muted: true }]}
           onGoTo={onGoTo}
           goTo={goTo}
-          after={afterPath}
           source={
             onSwitchConnection && {
               // no connection yet: a plain mark, not the S3 badge an unknown kind would fall back to

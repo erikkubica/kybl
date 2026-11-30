@@ -20,7 +20,7 @@ import { InfoGrip, INFO_W } from "./components/InfoGrip";
 import type { Pane } from "./hooks/usePane";
 import { useImageModes } from "../thumbs/imageMode";
 import type { MenuItem } from "../ui/components/Dialogs";
-import { BranchChip, SearchModes } from "./components/DevMarks";
+import { SearchModes } from "./components/DevMarks";
 import type { Entry } from "../core/types";
 import { registerCommands } from "../palette/lib/commands";
 
@@ -206,7 +206,6 @@ export function BrowserPane(p: BrowserPaneProps) {
         goTo={actions.goTo}
         favorite={actions.isFavorite}
         onToggleFavorite={here ? () => actions.toggleFavorite(bucket!, prefix) : undefined}
-        afterPath={pane.git.info && <BranchChip info={pane.git.info} />}
         searchExtras={
           here && <SearchModes mode={sr.mode} caseSensitive={sr.caseSensitive} regex={sr.regex} contentsOff={pane.contentsOff} onChange={sr.configure} />
         }
