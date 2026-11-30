@@ -434,7 +434,7 @@ code {
   margin-right: 2px;
 }
 /* the path's first step with the connection's badge: one pill that opens the switcher */
-.crumb.crumb-lead {
+.path-bar .crumb.crumb-lead {
   display: inline-flex;
   align-items: center;
   gap: 7px;
