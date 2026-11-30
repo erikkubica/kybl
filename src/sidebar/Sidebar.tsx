@@ -1020,7 +1020,6 @@ function DeviceRoots({
           >
             <Icon name={ico} size={14} />
             <span className="side-label">{rootLabel(p.id, b)}</span>
-            <DriveBadge m={findMount(mounts, p.id, b, "")} onMenu={onDriveMenu} />
             <button
               className="icon-btn side-hide"
               onClick={(e) => {
@@ -1033,6 +1032,7 @@ function DeviceRoots({
             >
               <Icon name={isHidden ? "eye" : "eye-off"} size={13} />
             </button>
+            <DriveBadge m={findMount(mounts, p.id, b, "")} onMenu={onDriveMenu} />
           </div>
         );
       })}
@@ -1184,6 +1184,8 @@ function SidebarConnection({
           {p.name}
         </span>
         {p.pinned && <Icon name="pin" size={11} className="pin-mark" />}
+        {/* before the marks after it, so they stay put when it appears */}
+        {asks && <OpenButton onOpen={open_} shown={chosen} />}
         <DriveBadge m={findMount(mounts, p.id, "", "")} onMenu={onDriveMenu} />
         {p.kind === "sftp" && <TunnelBadge p={p} />}
         {/* an icon, not a word: the sidebar is narrow and the name must stay readable */}
@@ -1202,7 +1204,6 @@ function SidebarConnection({
           </button>
         )}
         {trouble && <span className="side-trouble" role="img" aria-label={`Couldn't connect: ${trouble}`} />}
-        {asks && <OpenButton onOpen={open_} shown={chosen} />}
         {!single && (
           <button
             type="button"
@@ -1253,7 +1254,6 @@ function SidebarConnection({
                 <span className="side-label" title={own ? b : undefined}>
                   {rootLabel(p.id, b)}
                 </span>
-                <DriveBadge m={findMount(mounts, p.id, b, "")} onMenu={onDriveMenu} />
                 {!!choice && !paneEmpty && !here && <OpenButton onOpen={openIt} shown={marked} />}
                 <button
                   className="icon-btn side-hide"
@@ -1267,6 +1267,7 @@ function SidebarConnection({
                 >
                   <Icon name={isHidden ? "eye" : "eye-off"} size={13} />
                 </button>
+                <DriveBadge m={findMount(mounts, p.id, b, "")} onMenu={onDriveMenu} />
               </div>
             );
           })}
