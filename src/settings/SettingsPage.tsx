@@ -312,7 +312,7 @@ function UpdatesRows({ onToast }: { onToast: (kind: "success" | "error" | "info"
 }
 
 const PHOTOS_HINT =
-  "Previews for photos in lists. Off shows plain file icons. Placeholders are light, blurry previews. Thumbnails download each photo's preview once.";
+  "Previews of images in lists and grids. Off shows plain file icons. Placeholders are light, blurry previews. Thumbnails download each photo's preview once.";
 
 function Row({ label, hint, stack, children }: { label: ReactNode; hint?: string; stack?: boolean; children?: ReactNode }) {
   return (
@@ -882,8 +882,8 @@ export function SettingsPage({
               <>
                 <h3 className="set-title">Lists</h3>
                 <div className="set-card">
-                  <Row label="Photos" hint={PHOTOS_HINT}>
-                    <Seg label="Photos" value={settings.imageMode} options={IMAGE_MODES.map((m) => ({ value: m.id, label: m.label }))} onChange={(imageMode) => onChange({ imageMode })} />
+                  <Row label="Image thumbnails" hint={PHOTOS_HINT}>
+                    <Seg label="Image thumbnails" value={settings.imageMode} options={IMAGE_MODES.map((m) => ({ value: m.id, label: m.label }))} onChange={(imageMode) => onChange({ imageMode })} />
                   </Row>
                   <Row label="Folders first" hint="Keep folders above files, whatever the sort order.">
                     <Switch label="Folders first" on={settings.foldersFirst} onChange={(foldersFirst) => onChange({ foldersFirst })} />

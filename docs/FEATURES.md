@@ -766,7 +766,7 @@ The form has two tabs, **Connection** (the kind's own fields) and **Options** (a
 - **Name** (optional; Kybl makes one up, such as "alice@files.example.com") is on the Connection tab.
 - **Group** (computers only): a sidebar folder; use `/` for nested groups such as `Clients/Acme`.
 - **A click opens** (SFTP and SSH): Files or Terminal. This is the difference between the SSH and SFTP types, so a saved SFTP server can become an SSH one.
-- **Photos in lists**: per connection, either "Global settings" or one of the photo display modes.
+- **Image thumbnails**: per connection, either "Global settings" or one of the photo display modes.
 - **Share placeholders with other devices** (behind "More…", shown when photos are on).
 - **Test connection** and **Save** buttons, and **Delete** when editing. Save only saves: nothing connects first (not even for an SFTP server whose key is not trusted yet; Test still connects, and the key is met on first use, where the error offers to trust it), and editing a connection only saves it while panes already on it refresh.
 - SSH is the SFTP form (sign-in, host key, tunnels) for a server that opens as a terminal; its badge reads SSH, SFTP's reads SFTP.
@@ -1536,7 +1536,7 @@ Same Rust backend, separate touch UI. A **tablet or a large window** (at least 9
 | Backup | Photo backup (where the phone has it) |
 | Transfers | **Wi-Fi only**: uploads, downloads and photo previews wait for Wi-Fi |
 | Privacy | **Lock with Face ID** (iOS) or **Lock with fingerprint** (Android). Turning it on prompts once to prove it works; fails with "Set up a screen lock on your phone first" |
-| Photos in lists | Off, Placeholders, Thumbnails (with hint; per-connection override and shared placeholders in the connection's settings (Edit connection…)) |
+| Image thumbnails | Off, Placeholders, Thumbnails (with hint; per-connection override and shared placeholders in the connection's settings (Edit connection…)) |
 | Share links expire after | 1 hour, 24 hours, 7 days |
 | Connections | list with edit and "Add a connection" |
 | Storage | Clear cache |

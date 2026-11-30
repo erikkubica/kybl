@@ -455,9 +455,9 @@ function KeyedForm({
         )}
 
         <div className="field span2">
-          <span>Photos in lists</span>
+          <span>Image thumbnails</span>
           <Segmented
-            label="Photos in lists"
+            label="Image thumbnails"
             value={photos}
             onChange={(v) => {
               setPhotos(v);

@@ -153,9 +153,9 @@ export function SettingsScreen({
           </>
         )}
 
-        <h2 className="m-section">Photos in lists</h2>
+        <h2 className="m-section">Image thumbnails</h2>
         <div className="m-group m-pad">
-          <div className="m-seg" role="group" aria-label="Photos in lists">
+          <div className="m-seg" role="group" aria-label="Image thumbnails">
             {IMAGE_MODES.map((m) => (
               <button key={m.id} className={settings.imageMode === m.id ? "on" : ""} aria-pressed={settings.imageMode === m.id} onClick={() => set("imageMode", m.id)}>
                 {m.label}

@@ -1421,7 +1421,7 @@ export default function MobileApp() {
         if (add === "new") items.push({ icon: "plus", label: "New bucket", run: () => askNewBucket(p) });
         else if (add === "open") items.push({ icon: "bucket", label: "Open bucket by name", run: () => askBucketName(p) });
         if (!single) items.push({ icon: "refresh", label: `Refresh ${words}`, run: () => void loadBuckets(p) });
-        items.push({ icon: "photos", label: `Photos: ${imageModeLabel(imageModeFor(p.id))}${connImageMode(p.id) ? "" : " (as in Settings)"}`, run: () => photoSheet(p) });
+        items.push({ icon: "photos", label: `Image thumbnails: ${imageModeLabel(imageModeFor(p.id))}${connImageMode(p.id) ? "" : " (global)"}`, run: () => photoSheet(p) });
         // everything this connection shows, each bucket into a folder of its own name
         const shown = (buckets[p.id]?.names ?? []).filter((b) => !(hiddenBuckets[p.id] ?? []).includes(b));
         if (!isLocal(p) && shown.length > 0) {
