@@ -31,6 +31,8 @@ export type PaneSnap = {
   query?: string;
   /** a terminal pane (src/terminal) in this folder; `loc` is null then */
   term?: TermPlace;
+  /** a file pane opened over a terminal (this session only): Back past its first place brings the terminal back */
+  behind?: TermPlace;
   /** in a recipe (recipes.ts): a terminal's startup commands, one per line */
   startup?: string[];
   /** in a recipe: the connection's name when it was saved (said when it is gone) */

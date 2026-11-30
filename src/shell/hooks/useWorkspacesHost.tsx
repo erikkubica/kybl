@@ -108,7 +108,8 @@ export function useWorkspacesHost(h: UseWorkspacesHostDeps) {
     const p = h.slot(id);
     const t = h.term.terms[id];
     if (t) return { loc: null, view: p.viewState(), term: t };
-    if (!withScroll) return { loc: p.here, view: p.viewState() };
+    const behind = h.term.behind(id);
+    if (!withScroll) return { loc: p.here, view: p.viewState(), ...(behind ? { behind } : {}) };
     // this session only: how far down, what is selected and the filter typed (a pane not drawn
     // in a cramped window: how far down it was when last seen)
     const el = listScroller(id);
@@ -116,7 +117,7 @@ export function useWorkspacesHost(h: UseWorkspacesHostDeps) {
     const top = el ? el.scrollTop : seen && sameLoc(seen.loc, p.here) ? seen.top : 0;
     const selected = [...p.sel.selected];
     const query = p.ent.query;
-    return { loc: p.here, view: p.viewState(), ...(top ? { scroll: top } : {}), ...(selected.length ? { selected } : {}), ...(query ? { query } : {}) };
+    return { loc: p.here, view: p.viewState(), ...(behind ? { behind } : {}), ...(top ? { scroll: top } : {}), ...(selected.length ? { selected } : {}), ...(query ? { query } : {}) };
   };
   /** What the workspace on screen shows now. */
   const liveLayout = (withScroll = false): Layout => ({
@@ -203,6 +204,7 @@ export function useWorkspacesHost(h: UseWorkspacesHostDeps) {
     // a terminal on a connection that no longer exists comes back as an empty file pane
     const t = s?.term && (s.term.profileId === LOCAL_PROFILE || h.profiles.some((x) => x.id === s.term!.profileId)) ? s.term : undefined;
     h.term.assign(id, t);
+    h.term.setBehind(id, t ? undefined : s?.behind);
     const at = s?.loc ?? (empty || (s?.term && !t) ? null : fallback);
     const prof = at ? h.profiles.find((x) => x.id === at.profileId) : null;
     if (t) {

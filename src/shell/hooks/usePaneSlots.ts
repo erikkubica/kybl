@@ -142,6 +142,8 @@ export function usePaneSlots(s: UsePaneSlotsDeps) {
     beginItemDrag: (...a) => s.beginItemDrag.current?.(...a),
     terminalItems: (key, label) => s.term.items(id, key, label),
     runInTerminal: (key, line) => s.term.runIn(id, key, line),
+    backPast: () => s.term.bringBack(id),
+    canBackPast: () => !!s.term.behind(id),
     tunnelItems: () => {
       const p = paneById(id).profile;
       return p ? tunnelMenuItems(p, s.toast, () => s.setConnDialog({ profile: p, startTab: "tunnels" })) : [];
@@ -223,11 +225,20 @@ export function usePaneSlots(s: UsePaneSlotsDeps) {
     s.setActiveId(s.fileId);
   };
   /**
-   * Opens something "here" (sidebar, favorites, ⌘K, Activity): in the active file pane, or, when
-   * every pane on screen is a terminal, in a new file pane next to the active one (the slot
-   * behind a terminal isn't drawn, so opening there would show nothing).
+   * Opens something "here" (sidebar, favorites, ⌘K, Activity): in the active pane. A terminal
+   * there steps aside (its shell keeps running) and Back past the new place brings it back;
+   * otherwise it opens in the file pane used last.
    */
   const openHere = (run: (pane: Pane) => void) => {
+    const id = s.activeId;
+    if (s.term.stepAside(id)) {
+      const p = slot(id);
+      // the slot's places from before it was a terminal aren't this pane's: Back goes to the terminal
+      p.history.load(null, null);
+      run(p);
+      requestAnimationFrame(() => focusPaneList(id));
+      return;
+    }
     if (s.fileId != null) {
       showFilePane();
       run(activeRef.current);

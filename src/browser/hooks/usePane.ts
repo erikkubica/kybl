@@ -56,6 +56,9 @@ export type PaneEnv = {
   reloadIfShowing: (profileId: string, bucket: string) => boolean;
   /** forgets the folder sizes of every pane (something in storage changed) */
   clearAllSizes: () => void;
+  /** Back with nowhere left to go back to: what the slot showed before (a terminal files opened over); true when there was one */
+  backPast?: () => boolean;
+  canBackPast?: () => boolean;
   /** after this pane moved to another place (synchronized browsing listens) */
   onNavigated?: (from: Loc | null, to: Loc) => void;
   /** a press on items that may become a drag of them (the shell's, shell/useFileDrag.tsx); a click without a drag runs `onClick` */
@@ -239,6 +242,7 @@ function usePaneCore(env: PaneEnv) {
 
   const historyStep = (delta: number) => {
     const to = loc.history.step(delta);
+    if (!to && delta < 0) envRef.current.backPast?.();
     const p = to && (profiles.find((x) => x.id === to.profileId) ?? archiveProfile(to.profileId, profiles, THIS_MAC));
     if (to && p) go(p, to.bucket, to.prefix, { history: false });
   };
@@ -516,7 +520,7 @@ function usePaneCore(env: PaneEnv) {
     prefix,
     here,
     crumbs,
-    history: loc.history,
+    history: { ...loc.history, canBack: loc.history.canBack || !!env.canBackPast?.() },
     savedLocation: loc.saved,
     sort,
     ent,

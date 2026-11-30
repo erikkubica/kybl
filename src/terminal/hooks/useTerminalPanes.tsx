@@ -116,6 +116,38 @@ export function useTerminalPanes(initial: Layout) {
     };
   }, []);
 
+  /**
+   * Terminals that files opened over, by slot: their shells keep running, and Back past the file
+   * pane's first place brings them back (a sidebar or ⌘K open in a terminal pane, undone).
+   */
+  const behindRef = useRef<Terms>({});
+  const behind = (id: PaneId) => behindRef.current[id];
+  /** Slot `id` keeps `place` behind its files (a workspace coming back), or nothing: that shell ends. */
+  const setBehind = (id: PaneId, place: TermPlace | undefined) => {
+    const had = behindRef.current[id];
+    if (place) behindRef.current[id] = { ...place, sid: place.sid ?? newSid() };
+    else delete behindRef.current[id];
+    // a shell no pane keeps any more ends (gc runs on a change of terms)
+    if (had && had.sid !== place?.sid) setTerms((cur) => ({ ...cur }));
+  };
+  /** Terminal `id` steps aside so files can open in its slot; false when it isn't a terminal. */
+  const stepAside = (id: PaneId) => {
+    const t = termsRef.current[id];
+    if (!t) return false;
+    setBehind(id, t);
+    assign(id, undefined);
+    return true;
+  };
+  /** The terminal behind slot `id`'s files comes back; false when there is none. */
+  const bringBack = (id: PaneId) => {
+    const t = behindRef.current[id];
+    if (!t) return false;
+    delete behindRef.current[id];
+    focusWhenShown(t.sid);
+    assign(id, t);
+    return true;
+  };
+
   /** Slot `id` shows terminal `place` (a pane brought back by a workspace), or files (undefined). */
   const assign = (id: PaneId, place: TermPlace | undefined) =>
     setTerms((cur) => {
@@ -493,7 +525,8 @@ export function useTerminalPanes(initial: Layout) {
   const gc = (ws: WorkspaceStore) => {
     const keep = new Set<string>();
     for (const t of Object.values(termsRef.current)) if (t) keep.add(t.sid);
-    for (const w of ws.list) if (w.id !== ws.active) for (const p of Object.values(w.panes)) if (p?.term?.sid) keep.add(p.term.sid);
+    for (const t of Object.values(behindRef.current)) if (t) keep.add(t.sid);
+    for (const w of ws.list) if (w.id !== ws.active) for (const p of Object.values(w.panes)) for (const t of [p?.term, p?.behind]) if (t?.sid) keep.add(t.sid);
     gcTerminals(keep);
   };
 
@@ -595,7 +628,7 @@ export function useTerminalPanes(initial: Layout) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return { terms, setTerms, assign, host, open, openLocal, openFor, openRemote, shellIn, forget, toggle, items, runIn, dropTarget, drop, dropPaths, nameOf, gc, render };
+  return { terms, setTerms, assign, behind, setBehind, stepAside, bringBack, host, open, openLocal, openFor, openRemote, shellIn, forget, toggle, items, runIn, dropTarget, drop, dropPaths, nameOf, gc, render };
 }
 
 /**

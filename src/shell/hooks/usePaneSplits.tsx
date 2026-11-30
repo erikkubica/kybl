@@ -143,6 +143,7 @@ export function usePaneSplits(deps: UsePaneSplitsDeps) {
     deps.late.lastTop.current.delete(id);
     // a terminal's slot is a file pane again (its shell ends unless another workspace has the pane now)
     deps.term.assign(id, undefined);
+    deps.term.setBehind(id, undefined);
   };
   /**
    * Asks before terminals still running a program close with their panes (their shells end):
