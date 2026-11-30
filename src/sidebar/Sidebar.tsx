@@ -496,6 +496,8 @@ export function Sidebar({
   // the connection clicked once: marked, with its Open button
   const [chosenId, setChosenId] = useState<string | null>(null);
   const choice: Choice = { chosen: chosenId, choose: setChosenId, paneEmpty };
+  // something else opened (Open on another row, a double click, ⌘K, the pane switched): the mark goes
+  useEffect(() => setChosenId(null), [activeId, bucket]);
   const [cursor, setCursor] = useState(0);
   // ⌥⌘F shows the field even for a short list, until it's left empty
   const [findAsked, setFindAsked] = useState(false);
