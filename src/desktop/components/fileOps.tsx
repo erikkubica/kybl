@@ -1029,7 +1029,8 @@ ${picked.etag ?? ""}` : null;
   const relocate = async (list: Entry[], dest: string, mode: "move" | "copy", opts: { srcBucket?: string; destBucket?: string } = {}): Promise<boolean> => {
     const { profile } = c;
     const srcB = opts.srcBucket ?? c.bucket;
-    if (!profile || !srcB) return false;
+    // "" is a root too: a one-root connection's (FTP, SFTP, WebDAV, a drive)
+    if (!profile || srcB == null) return false;
     const pid = profile.id;
     const dstB = opts.destBucket ?? srcB;
     const cross = dstB !== srcB;
