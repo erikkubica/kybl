@@ -13,6 +13,28 @@ use serde_json::{json, Value};
 
 use super::proto::{self, ErrorBody, Request, Response};
 
+/// Prints to whoever reads the output, often `head`, which stops reading early. When the reader
+/// has gone the command ends quietly, as other command-line tools do; the standard `print!`
+/// panics there instead, and with `panic = "abort"` every `kybl cat … | head` left a crash report.
+fn out(args: std::fmt::Arguments, newline: bool) {
+    use std::io::Write;
+    let mut o = std::io::stdout().lock();
+    let written = o.write_fmt(args).and_then(|_| if newline { o.write_all(b"\n") } else { o.flush() });
+    if let Err(e) = written {
+        drop(o);
+        std::process::exit(if e.kind() == std::io::ErrorKind::BrokenPipe { exit::OK } else { exit::FAILED });
+    }
+}
+
+macro_rules! println {
+    () => { out(format_args!(""), true) };
+    ($($t:tt)*) => { out(format_args!($($t)*), true) };
+}
+
+macro_rules! print {
+    ($($t:tt)*) => { out(format_args!($($t)*), false) };
+}
+
 /// The words that make this binary the command line instead of the app.
 const WORDS: &[&str] = &[
     "help", "--help", "-h", "version", "--version", "status", "connections", "conns", "ls", "stat", "cat", "find", "du", "share", "mkdir", "upload", "put", "download", "get", "cp", "mv", "rm", "transfers", "mcp",
