@@ -31,9 +31,10 @@ export function usePanesHost(s: UsePanesHostDeps) {
    * After a job in `pid`/`b` finishes, reloads every pane still showing that bucket. Work in
    * another connection or bucket carries on undisturbed in the meantime.
    */
-  const reloadIfShowing = useCallback((pid: string, b: string) => {
+  const reloadIfShowing = useCallback((pid: string, b: string, refresh = true) => {
     // a workspace not on screen that kept this place's listing would bring back the old rows
     for (const [k, l] of s.late.keptListings.current) if (l.loc?.profileId === pid && l.loc.bucket === b) s.late.keptListings.current.delete(k);
+    if (!refresh) return false;
     let hit = false;
     for (const p of panesRef.current) {
       if (p.profile?.id !== pid || p.bucket !== b) continue;

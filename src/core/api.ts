@@ -481,6 +481,11 @@ export type RootInfo = {
   kind: RootKind;
   created: number | null;
   readOnly: boolean;
+  /**
+   * A server connection opened in its "Start in folder": where that folder sits in the server's
+   * whole tree (root `SERVER_TOP`, "/"), e.g. "var/www/" — so Up from its top goes on above it.
+   */
+  start?: string;
 };
 
 /** What a connection can do; the UI hides what it can't. */

@@ -13,6 +13,8 @@ import type { IconName } from "../../ui/components/Icons";
 import type { ConnKind, Profile } from "../../core/types";
 
 const names = new Map<string, Record<string, string>>();
+/** a server connection's start folder in the server's whole tree (RootInfo.start) */
+const starts = new Map<string, string>();
 const connNames = new Map<string, string>();
 const connKinds = new Map<string, ConnKind>();
 const listeners = new Set<() => void>();
@@ -21,7 +23,36 @@ const changed = () => listeners.forEach((l) => l());
 /** Remembers the names of a connection's roots, from `api.listRoots`. */
 export function setRootNames(profileId: string, roots: RootInfo[]) {
   names.set(profileId, Object.fromEntries(roots.map((r) => [r.id, r.name])));
+  const start = roots.find((r) => r.id === "")?.start;
+  if (start) starts.set(profileId, start);
+  else starts.delete(profileId);
   changed();
+}
+
+/**
+ * The root of a server connection that is the server's whole tree. The connection's own root ""
+ * is its "Start in folder"; Up from that folder's top goes on into this one.
+ */
+export const SERVER_TOP = "/";
+
+/** Connections whose start folder has the rest of the server above it (root `SERVER_TOP`). */
+export const hasServerTop = (p: Pick<Profile, "kind">) => p.kind === "ftp" || p.kind === "sftp";
+const topKind = (profileId: string) => {
+  const k = connKinds.get(profileId);
+  return k === "ftp" || k === "sftp";
+};
+
+/**
+ * A server connection at the top of its start folder: where that folder is in the server's
+ * whole tree, so Up goes on to its parent there, selecting it. Null anywhere else.
+ */
+export function serverParent(profileId: string, root: string): { root: string; prefix: string; selectKey: string } | null {
+  if (root !== "") return null;
+  const start = starts.get(profileId);
+  if (!start) return null;
+  const parts = start.split("/").filter(Boolean);
+  parts.pop();
+  return { root: SERVER_TOP, prefix: parts.length ? parts.join("/") + "/" : "", selectKey: start };
 }
 
 /** Keeps the connections' own names, which their single root ("") is shown as. */
@@ -45,6 +76,8 @@ export function connectionName(profileId: string): string | null {
 export function rootName(profileId: string, root: string): string {
   // "" is only ever the one root of a server or single-container connection
   if (root === "") return connNames.get(profileId) || names.get(profileId)?.[""] || "Files";
+  // a server's whole tree, above its start folder
+  if (root === SERVER_TOP && topKind(profileId)) return `${connNames.get(profileId) || "Server"} /`;
   const kind = connKinds.get(profileId);
   return names.get(profileId)?.[root] ?? fixedRootName(kind, root) ?? root;
 }
@@ -179,10 +212,12 @@ export function localParent(profileId: string, root: string): { root: string; pr
 
 /**
  * The sidebar folder to light up for a place on this computer: the closest root holding it, so
- * Home › Documents lights up Documents. The root itself on every other kind of connection.
+ * Home › Documents lights up Documents. The root itself on every other kind of connection (a
+ * server's whole tree, above its start folder, is the connection's one root "").
  */
 export function closestLocalRoot(profileId: string, root: string, prefix: string): string {
-  if (!isLocal(profileId)) return root;
+  // a server's whole tree lights up the connection, as its start folder does
+  if (!isLocal(profileId)) return root === SERVER_TOP && topKind(profileId) ? "" : root;
   const abs = norm(root) + (prefix ? (norm(root) === "/" ? "" : "/") + prefix.replace(/\/+$/, "") : "");
   let best = root;
   let bestLen = -1;

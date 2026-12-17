@@ -487,7 +487,7 @@ impl Storage for GDrive {
     }
 
     async fn roots(&self) -> SResult<Vec<RootInfo>> {
-        let mut out = vec![RootInfo { id: MY_DRIVE.into(), name: "My Drive".into(), kind: RootKind::Drive, created: None, read_only: false }];
+        let mut out = vec![RootInfo { id: MY_DRIVE.into(), name: "My Drive".into(), kind: RootKind::Drive, created: None, read_only: false, start: None }];
         let mut token: Option<String> = None;
         loop {
             let mut url = format!("{}/drive/v3/drives?pageSize=100&fields={}", self.base, enc("nextPageToken,drives(id,name,createdTime,capabilities/canAddChildren)"));
@@ -502,6 +502,7 @@ impl Storage for GDrive {
                     kind: RootKind::Drive,
                     created: d["createdTime"].as_str().and_then(extras::parse_rfc3339),
                     read_only: d["capabilities"]["canAddChildren"].as_bool() == Some(false),
+                    start: None,
                 });
             }
             token = v["nextPageToken"].as_str().map(str::to_string);
@@ -509,7 +510,7 @@ impl Storage for GDrive {
                 break;
             }
         }
-        out.push(RootInfo { id: SHARED.into(), name: "Shared with me".into(), kind: RootKind::Shared, created: None, read_only: true });
+        out.push(RootInfo { id: SHARED.into(), name: "Shared with me".into(), kind: RootKind::Shared, created: None, read_only: true, start: None });
         Ok(out)
     }
 

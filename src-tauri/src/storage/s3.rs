@@ -139,7 +139,7 @@ impl S3Backend {
     }
 
     fn bucket_root(name: String, created: Option<i64>) -> RootInfo {
-        RootInfo { id: name.clone(), name, kind: RootKind::Bucket, created, read_only: false }
+        RootInfo { id: name.clone(), name, kind: RootKind::Bucket, created, read_only: false, start: None }
     }
 
     /// Puts small content in one request, honouring the precondition on the server when the

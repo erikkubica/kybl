@@ -56,3 +56,15 @@ test("folding: nothing while it fits, then from the root side, keeping the first
   assert.equal(foldCount(w, 30, 100), 3); // never the last: conn … current
   assert.equal(foldCount([80, 100], 30, 10), 0);
 });
+
+test("a server's whole tree: its name goes back to the start folder, then / and the folders", () => {
+  const went: string[] = [];
+  const steps = placeCrumbs({ connection: "Acme live", single: true, root: "/", prefix: "var/www/", toPrefix: (p) => went.push(`/${p}`), toStart: () => went.push("start"), drops: true });
+  assert.deepEqual(steps.map((s) => s.label), ["Acme live", "/", "var", "www"]);
+  steps[0].go?.();
+  steps[1].go?.();
+  steps[2].go?.();
+  assert.deepEqual(went, ["start", "/", "/var/"]);
+  assert.equal(steps[0].drop, undefined, "the start folder is another root: nothing drops on its name");
+  assert.equal(steps[1].drop, "");
+});

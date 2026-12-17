@@ -19,6 +19,7 @@ import { syncedWith, relation, type SyncLink, type PaneNode } from "../lib/paneL
 import { focusPaneList } from "../lib/focus";
 import { type Profile, type Entry } from "../../core/types";
 import { isShellConn } from "../../connections/lib/kinds";
+import { SERVER_TOP, hasServerTop } from "../../connections/lib/roots";
 import { forgetPlacesOf } from "../../palette/lib/recent";
 import { clearAuthNeeded } from "../../connections/lib/authNeeded";
 import { api, errMessage } from "../../core/api";
@@ -284,7 +285,9 @@ export function usePaneSlots(s: UsePaneSlotsDeps) {
       const untouched = now.here === was.here && now.profile?.id === was.profile;
       const waiting = now.here == null && now.profile?.id === p.id;
       if (connectGen.current.get(id) !== n || !(untouched || waiting)) return;
-      const pick = preferBucket != null && names.includes(preferBucket) ? preferBucket : p.bucket || names[0];
+      // a server's whole tree is a root too, above its start folder, though not one it lists
+      const known = (b: string) => names.includes(b) || (b === SERVER_TOP && hasServerTop(p) && names.includes(""));
+      const pick = preferBucket != null && known(preferBucket) ? preferBucket : p.bucket || names[0];
       // "" is a root too: the one root of a server connection
       if (pick != null) paneById(id).openBucket(p, pick, pick === preferBucket ? startPrefix : "");
     },

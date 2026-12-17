@@ -316,9 +316,9 @@ const NO_COMMANDS: &str = "This server doesn't let Kybl run commands (an SFTP-on
 
 /// Searches the files below `prefix` on an SFTP server, over an SSH exec channel
 /// ([`SftpBackend::exec`], shared with custom actions).
-pub async fn search_sftp(s: &SftpBackend, prefix: &str, q: &Query, cancel: &AtomicBool, mut emit: impl FnMut(Vec<Hit>, usize, u64)) -> Result<ContentResult, String> {
+pub async fn search_sftp(s: &SftpBackend, root: &str, prefix: &str, q: &Query, cancel: &AtomicBool, mut emit: impl FnMut(Vec<Hit>, usize, u64)) -> Result<ContentResult, String> {
     let m = Matcher::new(&q.text, q.case_sensitive, q.regex)?;
-    let dir = s.remote_path(prefix).await?;
+    let dir = s.root_path(root, prefix).await?;
     let Some(script) = remote_script(&dir, q) else {
         return Err(if crate::actions::plain_text(&q.text) {
             "This folder's name has a line break or another control character, so it can't be searched on the server.".into()
@@ -671,7 +671,7 @@ pub(crate) mod sftp_tests {
             let q = Query { text: "it's $(here)".into(), case_sensitive: false, regex: false, hidden: false };
             let cancel = AtomicBool::new(false);
             let mut streamed = 0;
-            let r = tokio::time::timeout(Duration::from_secs(20), search_sftp(&b, "", &q, &cancel, |h, _, _| streamed += h.len())).await.unwrap().unwrap();
+            let r = tokio::time::timeout(Duration::from_secs(20), search_sftp(&b, "", "", &q, &cancel, |h, _, _| streamed += h.len())).await.unwrap().unwrap();
             assert!(r.unavailable.is_none(), "{:?}", r.unavailable);
             assert!(r.engine == "ripgrep" || r.engine == "grep", "{}", r.engine);
             let mut found: Vec<_> = r.hits.iter().map(|h| (h.key.as_str(), h.line, h.count)).collect();
@@ -682,7 +682,7 @@ pub(crate) mod sftp_tests {
             assert_eq!((a.text.as_str(), a.ranges.clone()), ("say it's $(here)", vec![[4, 16]]));
 
             // below a folder: keys keep the folder's prefix
-            let r = search_sftp(&b, "sub dir/", &q, &cancel, |_, _, _| {}).await.unwrap();
+            let r = search_sftp(&b, "", "sub dir/", &q, &cancel, |_, _, _| {}).await.unwrap();
             assert_eq!(r.hits.iter().map(|h| h.key.as_str()).collect::<Vec<_>>(), ["sub dir/b'q.txt"]);
         });
         let _ = std::fs::remove_dir_all(&dir);

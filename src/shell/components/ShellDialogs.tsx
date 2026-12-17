@@ -126,10 +126,19 @@ export function ShellDialogs({ active, closeWorkspace, connDialog, connectIn, co
             // rendered at once: an SSH connection opens as its terminal, which looks the new
             // profile up in the list
             flushSync(() => conns.upsertProfile(p));
-            // an edit only saves: panes already on it show it as changed, nothing else opens
-            // (a new connection, or one signed in again, opens where you are)
+            // an edit reconnects the panes already on it, with the new settings, where they were;
+            // a new start folder is where they land (a place on the server's whole tree stays).
+            // Nothing else opens (a new connection, or one signed in again, opens where you are)
             if (connDialog.profile && !connDialog.reconnect) {
-              for (const s of slots) if (s.profile?.id === p.id && s.bucket != null) reloadIfShowing(p.id, s.bucket);
+              const before = connDialog.profile;
+              const moved = (before.net?.basePath ?? "").trim() !== (p.net?.basePath ?? "").trim();
+              for (const s of slots) {
+                if (s.profile?.id !== p.id || s.bucket == null) continue;
+                // a workspace not on screen drops the listing it kept from before
+                reloadIfShowing(p.id, s.bucket, false);
+                const stay = !(moved && s.bucket === "");
+                void connectIn(s.id, p, s.bucket, stay ? s.prefix : "");
+              }
               return;
             }
             if (isShellConn(p)) openShell(p);

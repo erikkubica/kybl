@@ -203,9 +203,9 @@ pub struct ExecEnd {
 }
 
 impl SftpBackend {
-    /// The absolute path on the server of a key (the connection's folder plus the key).
+    /// The absolute path on the server of a key of the connection's start folder (root "").
     pub async fn remote_path(&self, key: &str) -> SResult<String> {
-        self.path(key.trim_end_matches('/')).await
+        self.root_path("", key).await
     }
 
     /// Runs `command` on the server and hands its output to `on_data` as it comes (`true` for
@@ -315,7 +315,7 @@ impl SftpBackend {
             return Ok(None);
         }
         // a name no shell quoting holds safely: checked by size only
-        let Some(cmd) = hash_command(&self.remote_path(key).await?) else { return Ok(None) };
+        let Some(cmd) = hash_command(&self.path(key.trim_end_matches('/')).await?) else { return Ok(None) };
         let stop = AtomicBool::new(false);
         let mut out = Vec::new();
         let deadline = Duration::from_secs(20) + Duration::from_secs_f64(size as f64 / 50e6);

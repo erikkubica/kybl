@@ -632,7 +632,7 @@ export async function runAction(ctx: ActionContext, a: CustomAction, list: Entry
     if (runsStore.get()[runId]?.state === "stopped") throw new Error("Cancelled");
     patchRun(runId, { state: "running", status: null });
     const end = await invoke<RunEnd>("custom_action_run", {
-      spec: { runId, template: a.command, onServer: server, profileId: profile.id, items: spec.items, dir: spec.dir },
+      spec: { runId, template: a.command, onServer: server, profileId: profile.id, root: ctx.bucket ?? "", items: spec.items, dir: spec.dir },
     });
     flushOutput();
     const state: RunState = end.stopped ? "stopped" : end.code === 0 ? "done" : "failed";

@@ -28,6 +28,7 @@ pub mod s3;
 pub mod s3_http;
 pub mod s3_stream;
 pub mod sftp;
+pub mod start_folder;
 pub mod webdav;
 // WP-A2: cloud drives
 pub mod dropbox;
@@ -268,6 +269,11 @@ pub struct RootInfo {
     pub kind: RootKind,
     pub created: Option<i64>,
     pub read_only: bool,
+    /// A server connection opened in a start folder: where that folder is in the server's whole
+    /// tree, root [`start_folder::TOP`] ("www/site/"), so Up from its top can go on above it.
+    /// None when the connection starts at the top or the store has no tree above its root.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub start: Option<String>,
 }
 
 /// A place inside a connection.

@@ -524,8 +524,8 @@ impl Storage for OneDrive {
 
     async fn roots(&self) -> SResult<Vec<RootInfo>> {
         Ok(vec![
-            RootInfo { id: ME.into(), name: "OneDrive".into(), kind: RootKind::Drive, created: None, read_only: false },
-            RootInfo { id: SHARED.into(), name: "Shared with me".into(), kind: RootKind::Shared, created: None, read_only: true },
+            RootInfo { id: ME.into(), name: "OneDrive".into(), kind: RootKind::Drive, created: None, read_only: false, start: None },
+            RootInfo { id: SHARED.into(), name: "Shared with me".into(), kind: RootKind::Shared, created: None, read_only: true, start: None },
         ])
     }
 

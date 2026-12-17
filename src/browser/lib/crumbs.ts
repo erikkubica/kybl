@@ -37,6 +37,11 @@ export type CrumbPlace = {
   toPrefix: (prefix: string) => void;
   /** the steps take drops (the pane's own place, not read-only) */
   drops?: boolean;
+  /**
+   * On a server's whole tree (above its start folder): the connection's name goes back to the
+   * start folder, and a "/" step after it is the server's top.
+   */
+  toStart?: () => void;
 };
 
 /** "a/b/c/" → ["a", "b", "c"] */
@@ -54,6 +59,12 @@ export function folderCrumbs(prefix: string, toPrefix: (prefix: string) => void,
 /** Connection › root › folders, for a place on a connection. */
 export function placeCrumbs(p: CrumbPlace): Crumb[] {
   const open = p.root != null;
+  if (p.single && open && p.toStart)
+    return [
+      { label: p.connection, icon: p.rootIcon ?? "server", go: p.toStart },
+      { label: "/", icon: "folder", go: () => p.toPrefix(""), drop: p.drops ? "" : undefined },
+      ...folderCrumbs(p.prefix, p.toPrefix, p.drops),
+    ];
   if (p.single)
     return [
       { label: p.connection, icon: p.rootIcon ?? "server", go: open ? () => p.toPrefix("") : undefined, drop: open && p.drops ? "" : undefined },

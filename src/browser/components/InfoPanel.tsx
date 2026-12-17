@@ -76,7 +76,8 @@ export default function InfoPanel({ pane }: { pane: Pane }) {
   const pathOf = (key: string) => {
     const dir = key.replace(/\/+$/, "");
     if (local) return `${root.replace(/\/+$/, "")}${dir ? `/${dir}` : ""}` || "/";
-    const single = root === "";
+    // a server's one root, or its whole tree above its start folder ("/")
+    const single = root === "" || root === "/";
     return single ? `/${dir}` : `${root}/${dir}`.replace(/\/$/, "");
   };
   const path = useMemo(() => pathOf(prefix), [local, root, prefix]);

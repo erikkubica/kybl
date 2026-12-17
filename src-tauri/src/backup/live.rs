@@ -95,8 +95,8 @@ async fn build(state: &'static AppState, profile: &Profile) -> Result<Arc<dyn St
             }
             Ok(match profile.kind {
                 ConnKind::Webdav => Arc::new(WebdavBackend::new(&cfg, secrets.password)?) as Arc<dyn Storage>,
-                ConnKind::Ftp => Arc::new(FtpBackend::new(&cfg, secrets.password)?),
-                _ => Arc::new(SftpBackend::new(&cfg, secrets)?),
+                ConnKind::Ftp => Arc::new(FtpBackend::open(&cfg, secrets.password)?),
+                _ => Arc::new(SftpBackend::open(&cfg, secrets)?),
             })
         }
         ConnKind::Azblob | ConnKind::Gcs => {

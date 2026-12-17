@@ -1003,6 +1003,9 @@ pub struct RunSpec {
     /// server runs: keys of the connection (made absolute here); local runs: absolute paths
     pub items: Vec<Item>,
     pub dir: String,
+    /// server runs: the root the keys are in ("" the start folder, "/" the server's top)
+    #[serde(default)]
+    pub root: String,
 }
 
 #[derive(Debug, Serialize, Default)]
@@ -1058,9 +1061,9 @@ async fn run<R: Runtime>(app: &AppHandle<R>, state: &AppState, spec: &RunSpec, c
         let r = async {
             let mut items = Vec::with_capacity(spec.items.len());
             for it in &spec.items {
-                items.push(Item { path: sftp.remote_path(&it.path).await?, is_dir: it.is_dir });
+                items.push(Item { path: sftp.root_path(&spec.root, &it.path).await?, is_dir: it.is_dir });
             }
-            let dir = sftp.remote_path(&spec.dir).await?;
+            let dir = sftp.root_path(&spec.root, &spec.dir).await?;
             if let Some(bad) = unquotable(&items, &dir) {
                 return Err(crate::storage::StorageError::other(bad));
             }

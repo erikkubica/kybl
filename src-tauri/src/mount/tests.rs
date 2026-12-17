@@ -486,7 +486,7 @@ impl Storage for SlowStore {
     async fn roots(&self) -> crate::storage::SResult<Vec<crate::storage::RootInfo>> {
         self.roots_calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         tokio::time::sleep(self.roots_delay).await;
-        Ok(["a", "b"].iter().map(|n| crate::storage::RootInfo { id: n.to_string(), name: n.to_string(), kind: RootKind::Bucket, created: None, read_only: false }).collect())
+        Ok(["a", "b"].iter().map(|n| crate::storage::RootInfo { id: n.to_string(), name: n.to_string(), kind: RootKind::Bucket, created: None, read_only: false, start: None }).collect())
     }
     async fn list(&self, root: &str, dir: &str, _: Option<String>) -> crate::storage::SResult<crate::storage::Page> {
         // counted for the big folder only: the folders above it are listed too, on the way
@@ -846,7 +846,7 @@ impl Storage for DocStore {
         &self.caps
     }
     async fn roots(&self) -> crate::storage::SResult<Vec<crate::storage::RootInfo>> {
-        Ok(vec![crate::storage::RootInfo { id: "d".into(), name: "My Drive".into(), kind: RootKind::Drive, created: None, read_only: false }])
+        Ok(vec![crate::storage::RootInfo { id: "d".into(), name: "My Drive".into(), kind: RootKind::Drive, created: None, read_only: false, start: None }])
     }
     async fn list(&self, _: &str, dir: &str, _: Option<String>) -> crate::storage::SResult<crate::storage::Page> {
         let mut page = crate::storage::Page::default();

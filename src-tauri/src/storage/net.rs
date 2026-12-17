@@ -302,7 +302,7 @@ pub fn fit_name(name: &str, extra: usize) -> &str {
 }
 
 pub fn root_info(name: String) -> RootInfo {
-    RootInfo { id: String::new(), name, kind: RootKind::Folder, created: None, read_only: false }
+    RootInfo { id: String::new(), name, kind: RootKind::Folder, created: None, read_only: false, start: None }
 }
 
 /// What a single-root server connection is called: the host, plus the base folder if any.

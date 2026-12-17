@@ -158,8 +158,8 @@ async fn run(s: &SftpBackend, script: &str, cancel: &AtomicBool) -> SResult<Opti
 }
 
 /// Zips on the server. Ok(false): it can't here (no `zip`, no shell), use the other path.
-pub async fn compress(s: &SftpBackend, dir_key: &str, names: &[String], dest_name: &str, cancel: &AtomicBool) -> SResult<bool> {
-    let dir = s.remote_path(dir_key).await?;
+pub async fn compress(s: &SftpBackend, root: &str, dir_key: &str, names: &[String], dest_name: &str, cancel: &AtomicBool) -> SResult<bool> {
+    let dir = s.root_path(root, dir_key).await?;
     match run(s, &compress_script(&dir, names, dest_name), cancel).await? {
         Some((Some(0), _)) => Ok(true),
         None | Some((Some(NO_TOOL) | None, _)) => Ok(false),
@@ -168,12 +168,12 @@ pub async fn compress(s: &SftpBackend, dir_key: &str, names: &[String], dest_nam
 }
 
 /// Unpacks on the server. Ok(false): it can't here, use the other path.
-pub async fn extract(s: &SftpBackend, archive_key: &str, format: Format, dest_dir_key: &str, folder: &str, cancel: &AtomicBool) -> SResult<bool> {
+pub async fn extract(s: &SftpBackend, root: &str, archive_key: &str, format: Format, dest_dir_key: &str, folder: &str, cancel: &AtomicBool) -> SResult<bool> {
     if !plain_folder_name(folder) {
         return Err(StorageError::other("That folder name can't be used to unpack into."));
     }
-    let archive = s.remote_path(archive_key).await?;
-    let dir = s.remote_path(dest_dir_key).await?;
+    let archive = s.root_path(root, archive_key).await?;
+    let dir = s.root_path(root, dest_dir_key).await?;
     match run(s, &extract_script(&archive, format, &dir, folder), cancel).await? {
         Some((Some(0), _)) => Ok(true),
         None | Some((Some(NO_TOOL | UNSAFE) | None, _)) => Ok(false),

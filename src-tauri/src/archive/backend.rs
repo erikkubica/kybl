@@ -87,7 +87,7 @@ impl Storage for ArchiveBackend {
     }
 
     async fn roots(&self) -> SResult<Vec<RootInfo>> {
-        Ok(vec![RootInfo { id: self.root.clone(), name: self.root.clone(), kind: RootKind::Folder, created: None, read_only: true }])
+        Ok(vec![RootInfo { id: self.root.clone(), name: self.root.clone(), kind: RootKind::Folder, created: None, read_only: true, start: None }])
     }
 
     async fn list(&self, root: &str, dir: &str, _token: Option<String>) -> SResult<Page> {

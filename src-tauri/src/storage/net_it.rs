@@ -13,6 +13,7 @@ use bytes::Bytes;
 use tauri::test::{mock_builder, mock_context, noop_assets};
 
 use super::*;
+use crate::storage::start_folder::TOP as TOP_ROOT;
 use crate::{
     state::{NetAuth, NetConfig, TlsMode},
     storage::{ftp::FtpBackend, generic_cmds, sftp::SftpBackend, webdav::WebdavBackend},
@@ -85,6 +86,32 @@ fn rt() -> tokio::runtime::Runtime {
 }
 
 fn none(_: u64, _: u64) {}
+
+/// "Start in folder" `sub` (made here) opens the connection there, with the server's top above
+/// it: listings, moves between the two, and the start folder's own top staying put.
+async fn start_folder_has_the_server_above(s: &dyn Storage, disk: &Path) {
+    use crate::storage::start_folder::TOP;
+    let roots = s.roots().await.unwrap();
+    assert_eq!((roots.len(), roots[0].id.as_str(), roots[0].start.as_deref()), (1, "", Some("sub/")));
+    assert_eq!(s.list("", "", None).await.unwrap().objects.iter().map(|e| e.key.as_str()).collect::<Vec<_>>(), ["a.txt"]);
+    let top = s.list(TOP, "", None).await.unwrap();
+    assert!(top.folders.contains(&"sub/".to_string()) && top.folders.contains(&"other/".to_string()), "{:?}", top.folders);
+    s.rename(&Loc::new("", "a.txt"), &Loc::new(TOP, "other/a.txt"), false).await.unwrap();
+    assert!(disk.join("other/a.txt").exists() && !disk.join("sub/a.txt").exists());
+    put(s, "b.txt", b"b").await;
+    assert!(disk.join("sub/b.txt").exists());
+    assert_eq!(s.stat(TOP, "sub/b.txt").await.unwrap().map(|e| e.key), Some("sub/b.txt".into()));
+    assert!(s.delete("", &[], &[String::new()], &AtomicBool::new(false), &none).await.is_err(), "the start folder's top stays");
+    assert!(disk.join("sub").is_dir());
+}
+
+/// Makes the folders [`start_folder_has_the_server_above`] starts with, through the server
+/// (rclone caches its view of the disk), with a connection that starts at the top.
+async fn start_folder_on(s: &dyn Storage) {
+    s.mkdir("", "other/").await.unwrap();
+    s.mkdir("", "sub/").await.unwrap();
+    put(s, "sub/a.txt", b"a").await;
+}
 
 async fn put(s: &dyn Storage, key: &str, data: &'static [u8]) -> Entry {
     let never = Arc::new(AtomicBool::new(false));
@@ -324,13 +351,16 @@ fn ftp_against_rclone() {
     };
     let Some(srv) = serve_with("ftp", &[], passive) else { return };
     rt().block_on(async {
-        let b = FtpBackend::new(&net(srv.port), Some(PASS.into())).unwrap();
+        let b = FtpBackend::open(&net(srv.port), Some(PASS.into())).unwrap();
         exercise(&b, &srv.root, true).await;
-        let bad = FtpBackend::new(&net(srv.port), Some("nope".into())).unwrap();
+        let bad = FtpBackend::open(&net(srv.port), Some("nope".into())).unwrap();
         assert_eq!(bad.roots().await.err().map(|e| e.kind), Some(ErrKind::NeedsAuth));
         let cfg = NetConfig { base_path: "/not/there".into(), ..net(srv.port) };
         let b = FtpBackend::new(&cfg, Some(PASS.into())).unwrap();
         assert_eq!(b.roots().await.err().map(|e| e.kind), Some(ErrKind::NotFound));
+        start_folder_on(&FtpBackend::open(&net(srv.port), Some(PASS.into())).unwrap()).await;
+        let b = FtpBackend::open(&NetConfig { base_path: "sub".into(), ..net(srv.port) }, Some(PASS.into())).unwrap();
+        start_folder_has_the_server_above(&b, &srv.root).await;
     });
 }
 
@@ -394,6 +424,15 @@ fn sftp_against_rclone() {
         b.conn.lock().await.as_ref().unwrap().handle.disconnect(russh::Disconnect::ByApplication, "", "").await.unwrap();
         tokio::time::sleep(Duration::from_millis(200)).await;
         assert!(b.list("", "", None).await.is_ok());
+
+        start_folder_on(&SftpBackend::open(&trusted, pw()).unwrap()).await;
+        let b = SftpBackend::open(&NetConfig { base_path: "sub".into(), ..trusted.clone() }, pw()).unwrap();
+        start_folder_has_the_server_above(&b, &srv.root).await;
+        // commands on the server name the folder of the root they were given
+        let inner = b.as_sftp().unwrap();
+        assert_eq!(inner.root_path("", "x/").await.unwrap(), "/sub/x");
+        assert_eq!(inner.root_path(TOP_ROOT, "other").await.unwrap(), "/other");
+        assert_eq!(inner.shell_dir_in(TOP_ROOT, "other/").unwrap(), "/other");
     });
     let _ = std::fs::remove_dir_all(&keys);
 }
@@ -465,7 +504,7 @@ fn ftp_uploads_carry_on_against_rclone() {
     };
     let Some(srv) = serve_with("ftp", &["--vfs-cache-mode", "writes"], passive) else { return };
     rt().block_on(async {
-        let b = FtpBackend::new(&net(srv.port), Some(PASS.into())).unwrap();
+        let b = FtpBackend::open(&net(srv.port), Some(PASS.into())).unwrap();
         uploads_carry_on_where_they_stopped(&b, &srv.root).await;
     });
 }
@@ -525,7 +564,7 @@ fn ftp_and_sftp_replace_files_without_leftovers() {
     let Some(ftp) = serve_with("ftp", &[], passive) else { return };
     let Some(sftp) = serve("sftp", &[]) else { return };
     rt().block_on(async {
-        replaces_cleanly(&FtpBackend::new(&net(ftp.port), Some(PASS.into())).unwrap(), &ftp.root).await;
+        replaces_cleanly(&FtpBackend::open(&net(ftp.port), Some(PASS.into())).unwrap(), &ftp.root).await;
         let pw = || Secrets { password: Some(PASS.into()), ssh: None };
         let e = SftpBackend::new(&net(sftp.port), pw()).unwrap().roots().await.err().unwrap();
         let fp = sftp::hostkey::fingerprint_in(&e.to_string()).unwrap().to_string();

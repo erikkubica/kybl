@@ -43,6 +43,7 @@ use super::{
     sftp::replace::{put_in_place, Renames},
     *,
 };
+use super::start_folder::{StartAt, StartFolder};
 use crate::state::{NetConfig, TlsMode};
 
 type Xfer = TransferStream<suppaftp::tokio::AsyncRustlsStream>;
@@ -441,6 +442,11 @@ impl FtpBackend {
         format!("{}@{}:{}", self.user, self.host.to_ascii_lowercase(), self.port)
     }
 
+    /// The backend a connection uses: opened in its start folder, with the server's top above it.
+    pub fn open(cfg: &NetConfig, password: Option<String>) -> SResult<StartFolder<Self>> {
+        Ok(StartFolder::new(Self::new(cfg, password)?, MAX_CONNS - 1))
+    }
+
     pub fn new(cfg: &NetConfig, password: Option<String>) -> SResult<Self> {
         let default_port = if cfg.tls == TlsMode::Implicit { 990 } else { 21 };
         let (host, port) = socket_addr(cfg, default_port);
@@ -617,8 +623,12 @@ impl FtpBackend {
         Ok(self.base.get().cloned().unwrap_or_else(|| "/".into()))
     }
 
+    /// The server path of `key`. Keys start at the server's top ("/"): the connection's start
+    /// folder is mapped onto them by [`StartFolder`], which this backend is always opened in.
+    /// Signs in first, which checks the start folder.
     async fn path(&self, key: &str) -> SResult<String> {
-        join(&self.base().await?, key)
+        self.base().await?;
+        join("/", key)
     }
 
     /// The folder `dir` (a server path), straight from the server: each name's fields, and the
@@ -690,7 +700,8 @@ impl FtpBackend {
         if dir.is_empty() || self.known_dirs.lock().unwrap().contains(&dir) {
             return Ok(());
         }
-        let base = self.base().await?;
+        self.base().await?;
+        let base = "/".to_string();
         let parts: Vec<String> = key_parts(&dir)?.into_iter().map(str::to_string).collect();
         self.run(format!("{}/{}", base.trim_end_matches('/'), dir), move |ftp, _| {
             let (base, parts) = (base.clone(), parts.clone());
@@ -980,6 +991,15 @@ fn in_use_reply(text: &str, path: &str) -> bool {
 fn about_space(e: &StorageError, path: &str) -> bool {
     let text = reply_words(e, path);
     [" space ", " quota ", " disk ", " full ", " exceed ", " exceeded ", " exceeds ", " storage ", " insufficient "].iter().any(|w| text.contains(w))
+}
+
+#[async_trait]
+impl StartAt for FtpBackend {
+    async fn start_key(&self) -> SResult<String> {
+        let base = self.base().await?;
+        let rel = base.trim_matches('/');
+        Ok(if rel.is_empty() { String::new() } else { format!("{rel}/") })
+    }
 }
 
 #[async_trait]

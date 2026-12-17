@@ -418,7 +418,7 @@ impl Storage for Dropbox {
     }
 
     async fn roots(&self) -> SResult<Vec<RootInfo>> {
-        Ok(vec![RootInfo { id: String::new(), name: "Dropbox".into(), kind: RootKind::Folder, created: None, read_only: false }])
+        Ok(vec![RootInfo { id: String::new(), name: "Dropbox".into(), kind: RootKind::Folder, created: None, read_only: false, start: None }])
     }
 
     async fn list(&self, _root: &str, dir: &str, token: Option<String>) -> SResult<Page> {

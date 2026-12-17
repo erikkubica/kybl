@@ -101,8 +101,8 @@ pub async fn build<R: Runtime>(
             let secrets = net_secrets(state, profile, &cfg, secret).await?;
             Ok(match profile.kind {
                 ConnKind::Webdav => Arc::new(WebdavBackend::new(&cfg, secrets.password)?) as Arc<dyn Storage>,
-                ConnKind::Ftp => Arc::new(FtpBackend::new(&cfg, secrets.password)?),
-                _ => Arc::new(SftpBackend::new(&cfg, secrets)?),
+                ConnKind::Ftp => Arc::new(FtpBackend::open(&cfg, secrets.password)?),
+                _ => Arc::new(SftpBackend::open(&cfg, secrets)?),
             })
         }
         ConnKind::Azblob | ConnKind::Gcs => {
@@ -127,7 +127,7 @@ pub fn build_without_password(profile: &Profile) -> Result<Arc<dyn Storage>, Str
     let cfg = net::net_config(profile.net.as_ref())?;
     match profile.kind {
         ConnKind::Webdav => Ok(Arc::new(WebdavBackend::new(&cfg, None)?)),
-        ConnKind::Ftp => Ok(Arc::new(FtpBackend::new(&cfg, None)?)),
+        ConnKind::Ftp => Ok(Arc::new(FtpBackend::open(&cfg, None)?)),
         other => Err(format!("{} connections always sign in with their saved secret.", other.label())),
     }
 }

@@ -287,10 +287,10 @@ async fn session(sock: tokio::net::TcpStream, fs: Shared) {
     }
 }
 
-async fn backend(fs: &Shared) -> FtpBackend {
+async fn backend(fs: &Shared) -> StartFolder<FtpBackend> {
     let port = server(fs.clone()).await;
     let cfg = NetConfig { host: "127.0.0.1".into(), port, user: "u".into(), tls: TlsMode::None, base_path: "/base".into(), ..Default::default() };
-    FtpBackend::new(&cfg, Some("pw".into())).unwrap()
+    FtpBackend::open(&cfg, Some("pw".into())).unwrap()
 }
 
 fn fs_with(f: impl FnOnce(&mut Fs)) -> Shared {
@@ -426,7 +426,7 @@ fn an_upload_starts_over_where_rest_is_refused() {
 }
 
 /// Uploads `bytes` to `key` from a local file; `keep`: the caller carries an interrupted upload on.
-async fn upload_bytes(b: &FtpBackend, key: &str, bytes: &[u8], resume: Option<ResumeState>, keep: bool) -> SResult<WriteOutcome> {
+async fn upload_bytes(b: &StartFolder<FtpBackend>, key: &str, bytes: &[u8], resume: Option<ResumeState>, keep: bool) -> SResult<WriteOutcome> {
     let dir = std::env::temp_dir().join(format!("kybl-ftp-{}", uuid::Uuid::new_v4().simple()));
     std::fs::create_dir_all(&dir).unwrap();
     let src = dir.join("src.bin");
@@ -599,5 +599,37 @@ fn a_same_size_upload_is_never_passed_off_by_a_denied_size() {
         let g = fs.lock().unwrap();
         assert_eq!(g.files.get("/base/conf.ini").map(Vec::as_slice), Some(&b"new-new"[..]));
         assert_eq!(g.files.len(), 1, "{:?}", g.files.keys().collect::<Vec<_>>());
+    });
+}
+
+/// "Start in folder" is where the connection opens, not a wall: root "" is the start folder as
+/// before, and root "/" is the whole server, where the start folder sits; moves work between the
+/// two, and the start folder's own top still can't be deleted or moved.
+#[test]
+fn the_start_folder_has_the_server_above_it() {
+    use super::start_folder::TOP;
+    let fs = fs_with(|f| {
+        f.dirs.insert("/etc".into());
+        f.files.insert("/etc/motd".into(), b"hi".to_vec());
+        f.files.insert("/base/a.txt".into(), b"a".to_vec());
+    });
+    run(async {
+        let b = backend(&fs).await;
+        let roots = b.roots().await.unwrap();
+        assert_eq!((roots.len(), roots[0].id.as_str(), roots[0].start.as_deref()), (1, "", Some("base/")));
+        let page = b.list("", "", None).await.unwrap();
+        assert_eq!(page.objects.iter().map(|e| e.key.as_str()).collect::<Vec<_>>(), ["a.txt"]);
+        let top = b.list(TOP, "", None).await.unwrap();
+        assert!(top.folders.contains(&"base/".to_string()) && top.folders.contains(&"etc/".to_string()), "{:?}", top.folders);
+        assert_eq!(b.stat(TOP, "etc/motd").await.unwrap().map(|e| e.key), Some("etc/motd".into()));
+        assert_eq!(b.stat("", "").await.unwrap().map(|e| e.key), Some(String::new()));
+        // out of the start folder and back in
+        b.rename(&Loc { root: "".into(), path: "a.txt".into() }, &Loc { root: TOP.into(), path: "etc/a.txt".into() }, false).await.unwrap();
+        assert!(fs.lock().unwrap().files.contains_key("/etc/a.txt"));
+        b.rename(&Loc { root: TOP.into(), path: "etc/motd".into() }, &Loc { root: "".into(), path: "motd".into() }, false).await.unwrap();
+        assert!(fs.lock().unwrap().files.contains_key("/base/motd"));
+        assert!(b.delete("", &[], &[String::new()], &AtomicBool::new(false), &|_, _| {}).await.is_err(), "the start folder's top stays");
+        assert!(b.list("", "../", None).await.is_err(), "no climbing out by name");
+        assert!(fs.lock().unwrap().dirs.contains("/base"));
     });
 }

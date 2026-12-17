@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { baseName, parentPrefix } from "../../core/format";
-import { localParent, rootIcon, rootsMode } from "../../connections/lib/roots";
+import { SERVER_TOP, hasServerTop, loadRootNames, localParent, rootIcon, rootsMode, serverParent, useRootName } from "../../connections/lib/roots";
 import { folderCrumbs, placeCrumbs, type Crumb } from "../lib/crumbs";
 import { useFolderSizes } from "./useFolderSizes";
 import { peekCaps, useCaps } from "../../core/useCaps";
@@ -239,6 +239,16 @@ function usePaneCore(env: PaneEnv) {
   const openBucket = useCallback((p: Profile, b: string, startPrefix = "") => go(p, b, startPrefix), [go]);
   /** a root of this computer that sits in another one (Documents in Home): where Up goes from its top */
   const upRoot = profile && bucket ? localParent(profile.id, bucket) : null;
+  /** a server connection's start folder: Up from its top goes on into the server's whole tree */
+  useRootName(); // drawn again when the server says where its start folder is
+  const upServer = profile && bucket != null ? serverParent(profile.id, bucket) : null;
+  // a pane brought back on a server connection (a workspace, Back) never listed its roots: ask
+  // where its start folder is, once, so Up can go on above it
+  const serverId = profile && bucket === "" && hasServerTop(profile) ? profile.id : null;
+  useEffect(() => {
+    if (serverId && profile) loadRootNames([profile]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serverId]);
 
   const historyStep = (delta: number) => {
     // the connection's roots on screen (no place of their own in the history): Back goes to the place they were opened from
@@ -379,6 +389,7 @@ function usePaneCore(env: PaneEnv) {
       toConnection: () => showConnection(profile.id),
       toPrefix: (pre) => navigate(pre),
       drops: true,
+      toStart: bucket === SERVER_TOP && hasServerTop(profile) ? () => go(profile, "", "") : undefined,
     });
   };
 
@@ -582,14 +593,15 @@ function usePaneCore(env: PaneEnv) {
     archive,
     /** what the list shows while searching is relative to the search's folder */
     relBase: search ? search.loc.prefix : null,
-    canUp: !search && (!!prefix || !!upRoot || archive.inArchive || toRoots),
+    canUp: !search && (!!prefix || !!upRoot || !!upServer || archive.inArchive || toRoots),
     goUp: () => {
       if (search) return;
       if (prefix) return navigate(parentPrefix(prefix));
       // the top of an archive goes up to the folder it's in
       if (archive.upFromTop()) return;
       // this computer's Documents at its top goes on up to Home (or the disk), selecting it there
-      if (upRoot && profile && bucket != null) go(profile, upRoot.root, upRoot.prefix, { selectKey: upRoot.prefix + bucket.replace(/\\/g, "/").replace(/\/+$/, "").split("/").pop() + "/" });
+      if (upServer && profile) go(profile, upServer.root, upServer.prefix, { selectKey: upServer.selectKey });
+      else if (upRoot && profile && bucket != null) go(profile, upRoot.root, upRoot.prefix, { selectKey: upRoot.prefix + bucket.replace(/\\/g, "/").replace(/\/+$/, "").split("/").pop() + "/" });
       // a bucket's top goes up to the connection's buckets, as its name in the path does
       else if (toRoots) showConnection(profile!.id);
     },

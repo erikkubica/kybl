@@ -42,6 +42,7 @@ use self::{
     replace::{put_in_place, Renames},
 };
 use super::{net::*, *};
+use super::start_folder::{StartAt, StartFolder, TOP};
 use crate::state::{NetAuth, NetConfig};
 
 const REQUEST_TIMEOUT_SECS: u64 = 30;
@@ -107,6 +108,10 @@ pub struct SftpBackend {
     host_key: Option<String>,
     base_cfg: String,
     base: OnceCell<String>,
+    /// keys start at the server's top ("/"), not at the start folder: the backend a connection
+    /// browses with, inside a [`StartFolder`] (see [`SftpBackend::open`]). Off for the ones opened
+    /// for a terminal, a command or a tunnel, whose keys are the start folder's.
+    top_keys: bool,
     name: String,
     caps: Capabilities,
     pub(super) conn: tokio::sync::Mutex<Option<Arc<Conn>>>,
@@ -117,6 +122,11 @@ pub struct SftpBackend {
 }
 
 impl SftpBackend {
+    /// The backend a connection browses with: opened in its start folder, with the server's top above it.
+    pub fn open(cfg: &NetConfig, secrets: Secrets) -> SResult<StartFolder<Self>> {
+        Ok(StartFolder::new(Self { top_keys: true, ..Self::new(cfg, secrets)? }, 0))
+    }
+
     pub fn new(cfg: &NetConfig, secrets: Secrets) -> SResult<Self> {
         let (host, port) = socket_addr(cfg, 22);
         if host.is_empty() {
@@ -136,6 +146,7 @@ impl SftpBackend {
             host_key: cfg.host_key.clone().filter(|k| !k.trim().is_empty()),
             base_cfg: cfg.base_path.trim().to_string(),
             base: OnceCell::new(),
+            top_keys: false,
             caps: sftp_caps(),
             conn: tokio::sync::Mutex::new(None),
             session_timeout: SESSION_TIMEOUT,
@@ -330,7 +341,16 @@ impl SftpBackend {
     /// relative to it.
     #[cfg_attr(mobile, allow(dead_code))]
     pub(crate) fn shell_dir(&self, key: &str) -> SResult<String> {
+        self.shell_dir_in("", key)
+    }
+
+    /// [`shell_dir`](Self::shell_dir) of `key` of `root`: [`TOP`] is the server's top.
+    #[cfg_attr(mobile, allow(dead_code))]
+    pub(crate) fn shell_dir_in(&self, root: &str, key: &str) -> SResult<String> {
         let parts = key_parts(key)?;
+        if root == TOP {
+            return join("/", key);
+        }
         if self.base_cfg.starts_with('/') {
             return join(&clean_base(&self.base_cfg), key);
         }
@@ -398,8 +418,22 @@ impl SftpBackend {
         Ok(self.base.get().cloned().unwrap_or_else(|| "/".into()))
     }
 
+    /// Where keys start: the server's top for the backend a connection browses with, else the
+    /// start folder. Signs in first, which checks the start folder.
+    async fn key_base(&self) -> SResult<String> {
+        let base = self.base().await?;
+        Ok(if self.top_keys { "/".into() } else { base })
+    }
+
     async fn path(&self, key: &str) -> SResult<String> {
-        join(&self.base().await?, key)
+        join(&self.key_base().await?, key)
+    }
+
+    /// The server path of `key` of `root`, whichever way this backend's own keys go: root ""
+    /// is the start folder, [`TOP`] the server's top. For commands run on the server.
+    pub async fn root_path(&self, root: &str, key: &str) -> SResult<String> {
+        let base = self.base().await?;
+        join(if root == TOP { "/" } else { &base }, key.trim_end_matches('/'))
     }
 
     fn entry(key: String, m: &FileAttributes) -> Entry {
@@ -500,7 +534,7 @@ impl SftpBackend {
         if dir.is_empty() || self.known_dirs.lock().unwrap().contains(&dir) {
             return Ok(());
         }
-        let base = self.base().await?;
+        let base = self.key_base().await?;
         let mut key = String::new();
         for part in key_parts(&dir)? {
             key.push_str(part);
@@ -684,6 +718,15 @@ impl Renames for SftpBackend {
             Box::pin(async move { c.sftp.remove_file(p).await })
         })
         .await
+    }
+}
+
+#[async_trait]
+impl StartAt for SftpBackend {
+    async fn start_key(&self) -> SResult<String> {
+        let base = self.base().await?;
+        let rel = base.trim_matches('/');
+        Ok(if rel.is_empty() { String::new() } else { format!("{rel}/") })
     }
 }
 
@@ -1018,7 +1061,7 @@ impl Storage for SftpBackend {
 
     async fn resolve_link(&self, _root: &str, path: &str) -> SResult<Entry> {
         let full = self.path(path.trim_end_matches('/')).await?;
-        let base = self.base().await?;
+        let base = self.key_base().await?;
         let (real, real_base) = self
             .with(move |c| {
                 let (p, b) = (full.clone(), base.clone());

@@ -210,7 +210,7 @@ impl LocalBackend {
             if fixed.iter().any(|r| r.info.id == id) {
                 continue;
             }
-            fixed.push(LocalRoot { info: RootInfo { id, name, kind, created: None, read_only: false }, canon });
+            fixed.push(LocalRoot { info: RootInfo { id, name, kind, created: None, read_only: false, start: None }, canon });
         }
         Self { fixed, scan_volumes: false, use_trash, caps: local_caps(use_trash) }
     }
@@ -259,7 +259,7 @@ impl LocalBackend {
                 if all.iter().any(|r| r.info.id == id) {
                     continue;
                 }
-                all.push(LocalRoot { info: RootInfo { id, name, kind: RootKind::Volume, created: None, read_only: false }, canon });
+                all.push(LocalRoot { info: RootInfo { id, name, kind: RootKind::Volume, created: None, read_only: false, start: None }, canon });
             }
         }
         all

@@ -264,8 +264,9 @@ pub async fn terminal_open<R: Runtime>(
         if let Ok(Ok(crate::storage::sftp::command::Shell::FilesOnly)) = tokio::time::timeout(Duration::from_secs(10), backend.login_shell()).await {
             return Err(FILES_ONLY.into());
         }
-        let base = backend.shell_dir("")?;
-        let dir = backend.shell_dir(&prefix)?;
+        // the server's whole tree ("/") or the start folder ("")
+        let base = backend.shell_dir_in(&bucket, "")?;
+        let dir = backend.shell_dir_in(&bucket, &prefix)?;
         let cd = remote_cd(&backend, &dir).await;
         let (handle, ch) = backend.open_shell(cols as u32, rows as u32, Some(&lang())).await?;
         remote_base = Some(base);

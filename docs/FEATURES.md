@@ -912,7 +912,7 @@ Kybl Storage has its own flow and badge (1.1). Changing the region follows the p
   - Sign in with: Password, Key, or SSH agent (computers only).
   - Password (when using a password).
   - Private key (when using a key; paste or "Choose file…", files over 64 KB refused; must start with `-----BEGIN` or be a PuTTY key) and Key passphrase (optional).
-  - Start in folder (empty means your home folder).
+  - Start in folder (empty means your home folder). Where the connection opens, not a wall: Up from its top goes on into the rest of the server, as on FTP (1.8). A terminal, a custom action, a search inside files or a server-side zip/unzip opened up there runs in that folder of the server.
   - A **Tunnels** tab (computers only; see 4.9) and, under Options, "A click opens: Files or Terminal" (Terminal makes it an SSH connection, see 4.10).
 - **Keys:** OpenSSH, PEM (PKCS#1/PKCS#8) and PuTTY `.ppk`; Ed25519, ECDSA and RSA. Keys and passphrases are stored in the vault under their own entry. A passphrase can be changed without re-pasting the key. Editing shows "Unchanged" for a saved key.
 - **Password:** also answers keyboard-interactive prompts.
@@ -933,7 +933,8 @@ Kybl Storage has its own flow and badge (1.1). Changing the region follows the p
   - Encryption (one drop-down with a one-line hint): **FTPS (explicit TLS)** (the default, the usual, port 21), **FTPS if available** (like FileZilla's "TLS if available"; it asks once before a password is sent unencrypted), **FTPS, implicit TLS** (older, port 990), **None (plain FTP)**. There is no "Fall back to plain FTP" checkbox any more.
   - User name (empty means anonymous).
   - Password (optional, with "Remove saved password").
-  - Start in folder (must exist).
+  - Start in folder (must exist). It is where the connection opens, not a wall: Up (⌘↑, "..") from its top goes on into the rest of the server ("Acme live › / › var › www"), selecting the start folder there. Saved places, favorites and synced folders inside it keep pointing where they did; moving files between the start folder and the rest of the server works.
+- **Editing a connection reconnects the panes on it** with the new settings, where they were; a new start folder is where they land.
 - **Encryption starts on explicit FTPS.** Plain FTP must be chosen on purpose and shows a warning: password and files cross the network readable.
 - **"FTPS if available" is cautious.**
   - Kybl asks once (the error offers "Connect without encryption") per user, host and port before it ever sends a password unencrypted.

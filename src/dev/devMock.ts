@@ -554,8 +554,12 @@ function otherRoots(p: Profile): RootInfo[] {
     case "azblob":
     case "gcs":
       return [r("", p.blob?.container || "container", "bucket")];
-    default:
-      return [r("", `${p.net?.host || p.name}${p.net?.basePath ? ` ${p.net.basePath}` : ""}`, "folder")];
+    default: {
+      const root = r("", `${p.net?.host || p.name}${p.net?.basePath ? ` ${p.net.basePath}` : ""}`, "folder");
+      // an FTP or SFTP start folder sits in the server's whole tree (root "/"), like the backend says
+      const start = p.net?.basePath?.replace(/^\/+|\/+$/g, "");
+      return [(p.kind === "ftp" || p.kind === "sftp") && start ? { ...root, start: `${start}/` } : root];
+    }
   }
 }
 function otherCaps(p: Profile): Capabilities {

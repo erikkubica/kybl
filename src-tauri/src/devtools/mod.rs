@@ -96,7 +96,7 @@ pub async fn content_search(
         // a connection of its own for the command (as custom actions run theirs)
         match registry::open_sftp(&app, &state, &profile_id).await {
             Ok(b) => {
-                let r = content::search_sftp(&b, &prefix, &q, &flag, emitter).await;
+                let r = content::search_sftp(&b, &bucket, &prefix, &q, &flag, emitter).await;
                 b.disconnect().await;
                 r
             }

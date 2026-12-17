@@ -427,7 +427,7 @@ pub async fn archive_extract(app: AppHandle, state: State<'_, AppState>, id: Str
         if let (false, true, Some(folder), Some(sftp), Some(format)) =
             (inside, job.paths.is_empty(), job.folder.as_deref(), dst.as_sftp(), Format::of(&job.src_key))
         {
-            if job.src_profile_id == job.dest_profile_id && job.src_root == job.dest_root && remote::extract(sftp, &job.src_key, format, &job.dest_dir, folder, &task.cancel).await? {
+            if job.src_profile_id == job.dest_profile_id && job.src_root == job.dest_root && remote::extract(sftp, &job.src_root, &job.src_key, format, &job.dest_dir, folder, &task.cancel).await? {
                 return Ok(0);
             }
         }
@@ -502,7 +502,7 @@ pub async fn archive_compress(app: AppHandle, state: State<'_, AppState>, id: St
                 let names: Vec<String> = job.items.iter().map(|k| base_name(k).to_string()).collect();
                 task.set_phase("Zipping on the server");
                 task.emit("running", 0, 0, None);
-                if remote::compress(sftp, &dir, &names, base_name(&job.dest_key), &task.cancel).await? {
+                if remote::compress(sftp, &job.root, &dir, &names, base_name(&job.dest_key), &task.cancel).await? {
                     return Ok(0);
                 }
             }
