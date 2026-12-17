@@ -25,7 +25,7 @@ const FONT_MAX = 24;
 /** acknowledged in steps this big (or after a short pause), not per batch */
 const ACK_STEP = 64 * 1024;
 
-type Info = { id: number; remoteBase: string | null; quoting?: Quoting | null };
+type Info = { id: number; remoteBase: string | null; quoting?: Quoting | null; remoteShell?: "posix" | "csh" | null };
 type Msg = ArrayBuffer | { exit: number | null };
 
 const MAC = /Mac/i.test(navigator.platform || navigator.userAgent);
@@ -84,6 +84,8 @@ class Session {
   private unacked = 0;
   private ackTimer = 0;
   remoteBase: string | null = null;
+  /** a server's login shell, when it reads POSIX quoting ("csh": except `!`); null otherwise */
+  remoteShell: "posix" | "csh" | null = null;
   /** how the shell on this computer wants paths typed */
   quoting: Quoting | null = null;
   private opened = false;
@@ -245,6 +247,7 @@ class Session {
       }
       this.id = info.id;
       this.remoteBase = info.remoteBase;
+      this.remoteShell = info.remoteShell ?? null;
       this.quoting = info.quoting ?? null;
       this.state = "running";
       // a resize while the shell was starting (onResize skips it without an id) would leave the
@@ -475,6 +478,7 @@ setTermImpl({
   },
   action: (sid, a) => sessions.get(sid)?.action(a),
   remoteBase: (sid) => sessions.get(sid)?.remoteBase,
+  remoteShell: (sid) => sessions.get(sid)?.remoteShell ?? null,
   quoting: (sid) => sessions.get(sid)?.quoting,
   type: (sid, text) => sessions.get(sid)?.type(text) ?? false,
   idle: async (sid) => (await sessions.get(sid)?.idle()) ?? false,

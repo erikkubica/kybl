@@ -35,6 +35,9 @@ pub struct Server {
     pub port: u16,
     token: String,
     task: tokio::task::JoinHandle<()>,
+    /// tells the open connections to close: after an eject a client holding a kept-alive socket
+    /// must not keep reading, nor write into an upload queue that was already stopped
+    closing: tokio::sync::watch::Sender<bool>,
 }
 
 impl Server {
@@ -45,12 +48,13 @@ impl Server {
 
     pub fn stop(&self) {
         self.task.abort();
+        let _ = self.closing.send(true);
     }
 }
 
 impl Drop for Server {
     fn drop(&mut self) {
-        self.task.abort();
+        self.stop();
     }
 }
 
@@ -100,6 +104,7 @@ pub async fn start(fs: KyblFs, port: u16, token: String, read_only: bool) -> std
     let dav = Arc::new(cfg.build_handler());
     let hosts: Arc<[String]> = vec![format!("127.0.0.1:{port}"), format!("localhost:{port}")].into();
     let prefix: Arc<str> = prefix.into();
+    let (closing, closed) = tokio::sync::watch::channel(false);
     let task = tokio::spawn(async move {
         loop {
             let stream = match listener.accept().await {
@@ -110,16 +115,22 @@ pub async fn start(fs: KyblFs, port: u16, token: String, read_only: bool) -> std
                 }
             };
             let (dav, hosts, prefix) = (dav.clone(), hosts.clone(), prefix.clone());
+            let mut closed = closed.clone();
             tokio::spawn(async move {
                 let svc = service_fn(move |req: Request<Incoming>| {
                     let (dav, hosts, prefix) = (dav.clone(), hosts.clone(), prefix.clone());
                     async move { Ok::<_, Infallible>(serve(&dav, &hosts, &prefix, req).await) }
                 });
-                let _ = http1::Builder::new().keep_alive(true).serve_connection(TokioIo::new(stream), svc).await;
+                let conn = http1::Builder::new().timer(hyper_util::rt::TokioTimer::new()).keep_alive(true).header_read_timeout(std::time::Duration::from_secs(60)).serve_connection(TokioIo::new(stream), svc);
+                // the drive stopped: the connection goes with it (dropped mid-request if need be)
+                tokio::select! {
+                    _ = conn => {}
+                    _ = closed.wait_for(|c| *c) => {}
+                }
             });
         }
     });
-    Ok(Server { port, token, task })
+    Ok(Server { port, token, task, closing })
 }
 
 async fn serve(dav: &DavHandler, hosts: &[String], prefix: &str, req: Request<Incoming>) -> Response<Body> {

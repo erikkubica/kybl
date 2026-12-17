@@ -24,6 +24,7 @@ Presets fill in endpoints, regions and each provider's quirks, and every connect
 - Transfer queue: speed and time left, pause, speed limits, retry, resume after a restart on most connections, and optional size or checksum checks.
 - Share links: expiring links on S3, OneDrive and Dropbox.
 - Command palette (Cmd+K) and keyboard shortcuts for everything.
+- AI agents (computer app): Claude Code, Codex, Claude Desktop, Cursor and scripts can list, search, read, upload, download, copy and share through Kybl without ever seeing a key. Turn it on in Settings → AI agents, choose off, read, write or full for every connection or each one on its own, and connect your agent app in one click (a skill for Claude Code and Codex, an MCP server for Claude Desktop and Cursor, the `kybl` command for anything else). With write access Kybl asks you before anything is deleted or replaced; on the local disk agents only reach your home folder (not hidden folders, Library or AppData) and the temporary folder; every change is logged in Settings.
 - Custom actions: your own shell commands on selected files, with placeholders and a shortcut, run on your computer or on an SSH or SFTP server.
 - Make it yours: light, dark or system theme, colour schemes and accents, fonts, text size and density.
 - On your phone too: the same connections on Android and iPhone with a touch interface, photo backup to any connection, background transfers on Android and an app lock.
@@ -95,6 +96,9 @@ A: S3 storage run by Kybl for people without a bucket of their own. Sign in with
 
 Q: Are my files on Kybl Storage encrypted?
 A: Yes, at rest. Every file is encrypted with its bucket's own key (AES-256) before it is written to disk, so the storage provider, its staff and its backups only ever see ciphertext. It is not end-to-end: Kybl's servers encrypt files as they pass through, so for data only you should read, encrypt it before uploading.
+
+Q: Can AI agents like Claude Code use Kybl?
+A: Yes, once you turn it on in Settings → AI agents. Claude Code and Codex get a Kybl skill, Claude Desktop and Cursor get an MCP server, and anything else can run the kybl command. They never see your keys: they ask the running app, which checks what you allowed on each connection (off, read, write or full), asks you before anything is deleted or replaced, and logs every change.
 
 Q: Does Kybl handle very large files and folders?
 A: Yes. Large files go up in parts on S3 and cloud drives, uploads resume after a restart on S3, cloud drives, SFTP and FTP, folders with hundreds of thousands of items load page by page, and search looks through every subfolder, or inside files on your computer and SSH or SFTP servers.

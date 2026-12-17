@@ -537,7 +537,7 @@ export function MirrorSheet({ src: src0 = null, dst: dst0 = null, saved: saved0 
                 aria-label="Name of this mirror"
                 onChange={(e) => setNaming(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") save(naming);
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) save(naming);
                   if (e.key === "Escape") {
                     e.stopPropagation();
                     setNaming(null);

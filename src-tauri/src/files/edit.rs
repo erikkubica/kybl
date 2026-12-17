@@ -142,7 +142,7 @@ pub(crate) fn decide(rule: Rule, phase: Phase, synced: &[u8; 16], now: &[u8; 16]
         return Next::Hold;
     }
     match rule {
-        Rule::Auto => Next::Upload(Precondition::Any),
+        Rule::Auto => Next::Upload(Precondition::Exists),
         Rule::IfUnchanged => Next::Upload(Precondition::matching(known)),
     }
 }
@@ -376,7 +376,15 @@ async fn changed(app: &AppHandle, s: &Arc<Session>) {
         return;
     }
     let local = PathBuf::from(snapshot(s).local);
-    let Some(bytes) = read_settled(&local).await else { return };
+    let Some(mut bytes) = read_settled(&local).await else { return };
+    // empty where the server has content: likely an editor that empties the file before writing
+    // it (and paused between): looked at again a moment later, so a half-done save never
+    // replaces the server copy with nothing. Still empty then, it is what the user saved.
+    if bytes.is_empty() && s.inner.lock().unwrap().known.size > 0 {
+        tokio::time::sleep(Duration::from_millis(1500)).await;
+        let Some(again) = read_settled(&local).await else { return };
+        bytes = again;
+    }
     if s.stop.load(Ordering::SeqCst) {
         return;
     }
@@ -618,7 +626,10 @@ pub async fn edit_resolve(app: AppHandle, state: State<'_, AppState>, id: String
     let local = PathBuf::from(&info.local);
     match action.as_str() {
         "overwrite" | "keepBoth" => {
-            let bytes = tokio::fs::read(&local).await.map_err(|e| format!("Couldn't read your copy: {e}"))?;
+            let bytes = read_settled(&local).await.ok_or("Couldn't read your copy.")?;
+            if bytes.len() as u64 > MAX_BYTES {
+                return Err("Your copy got too large to upload this way (over 100 MB). Upload it yourself instead.".into());
+            }
             let hash = md5(&bytes);
             if action == "overwrite" {
                 upload(&app, &s, None, bytes, hash, Precondition::Any).await;
@@ -710,7 +721,7 @@ mod tests {
     fn automatic_overwrites_and_unchanged_only_matches_the_known_version() {
         let (old, new) = (md5(b"old"), md5(b"new"));
         let known = meta("abc", 3);
-        assert_eq!(decide(Rule::Auto, Phase::Watching, &old, &new, &known), Next::Upload(Precondition::Any));
+        assert_eq!(decide(Rule::Auto, Phase::Watching, &old, &new, &known), Next::Upload(Precondition::Exists));
         assert_eq!(
             decide(Rule::IfUnchanged, Phase::Uploaded, &old, &new, &known),
             Next::Upload(Precondition::Match { etag: Some("abc".into()), size: 3, modified: Some(1000), version: None })

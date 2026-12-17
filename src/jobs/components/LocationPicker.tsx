@@ -519,7 +519,7 @@ export function LocationPicker({
                   }}
                   onKeyDown={(e) => {
                     e.stopPropagation();
-                    if (e.key === "Enter") void createFolder();
+                    if (e.key === "Enter" && !e.nativeEvent.isComposing) void createFolder();
                     if (e.key === "Escape") onCreatingDone?.();
                   }}
                   onBlur={onNewBlur}

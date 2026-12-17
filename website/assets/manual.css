@@ -210,3 +210,7 @@ h2:hover > .anchor, h3:hover > .anchor, .anchor:focus-visible { opacity: 1; }
   .mtop, .toc-side, .anchor, .back-top { display: none !important; }
   .mlayout { display: block; }
 }
+
+/* command examples (AI agents → the kybl command) */
+.doc pre, main pre { margin: 12px 0 16px; padding: 12px 14px; border-radius: 10px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); overflow-x: auto; font: 13px/1.6 var(--mono); }
+.doc pre code, main pre code { padding: 0; background: none; font: inherit; }

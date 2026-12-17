@@ -210,7 +210,7 @@ pub async fn update_object_props(
     let size = head.content_length().unwrap_or(0);
     let next = merged(Headers::of(&head), props)?;
     let shared = shared_access(&client, &bucket, &key).await;
-    copy_object(&client, &bucket, &key, &bucket, &key, size, Some(&next)).await?;
+    copy_object(&client, &bucket, &key, &bucket, &key, size, Some(&next), None).await?;
     if let Some(policy) = shared {
         client
             .put_object_acl()

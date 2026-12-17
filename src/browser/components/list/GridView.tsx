@@ -173,7 +173,7 @@ const Card = memo(function Card({
         ev.preventDefault();
         onContext(ev, entry);
       }}
-      title={entry.key}
+      title={markKind === "ignored" ? `${entry.key}\nIgnored by git (.gitignore): it isn’t part of the repository` : entry.key}
     >
       <div className={`card-thumb ${thumb || ph ? "has-img" : ""} ${folder ? "is-folder" : ""}`}>
         {/* the placeholder is static; the thumbnail fades in over it once */}

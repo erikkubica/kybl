@@ -78,7 +78,12 @@ export function useSearch(onError: (msg: string) => void, showsHidden: (profileI
         });
       }),
     ];
-    return () => offs.forEach((off) => void off.then((f) => f()).catch(() => {}));
+    return () => {
+      offs.forEach((off) => void off.then((f) => f()).catch(() => {}));
+      // a pane closed mid-search: the scan on the server stops with it
+      if (op.current) api.cancelTransfer(op.current).catch(() => {});
+      op.current = null;
+    };
   }, []);
 
   const stopRunning = () => {

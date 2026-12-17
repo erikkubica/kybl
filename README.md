@@ -79,6 +79,10 @@ from **Help** (F1, or ⇧⌘/ on a Mac) and from the **?** in its dialogs.
 - **Mount as a drive** (macOS and Linux), **custom actions** (your own shell commands in the menu,
   with shortcuts) and **transfers** with speed, time left, pause, speed limits, retry and
   verify-after-copy.
+- **AI agents**: Claude Code, Codex, Claude Desktop, Cursor and scripts work with your connections
+  through Kybl (the `kybl` command, or MCP) without ever seeing a key. You choose per connection
+  what they may do (off, read, write, full); Kybl asks you before anything is deleted or replaced,
+  and lists what they did. See [AI agents](#ai-agents).
 - **Settings**: light, dark or system, nine colour schemes, accents, corners, fonts, text size,
   density, date and size formats, launch at login, reopen the last place, safety questions.
 - **Updates** straight from GitHub Releases, no update server: checks at start and every few hours
@@ -102,6 +106,38 @@ also makes access keys for any other S3 tool, and shows usage, devices and bucke
   For data only you should ever read, encrypt it before uploading. Clients that send their own
   SSE-C key keep it: Kybl uses theirs and can't read those files either.
 - Stored in the EU (Germany).
+
+## AI agents
+Settings → AI agents turns it on (it is off until you do). Then:
+
+- **Connect your agent app** there: Claude Code and Codex get the Kybl skill
+  (`~/.claude/skills/kybl/SKILL.md`, `~/.codex/skills/kybl/SKILL.md`); Claude Desktop and Cursor
+  get a `kybl` MCP server in their config (the file is backed up first, and only Kybl's entry
+  changes). Anything else can run the command `~/.kybl/bin/kybl` (in Kybl's terminal: `$KYBL_CLI`).
+- **Places** are `connection:root/path`, e.g. `kybl ls Production:photos/2024/`,
+  `kybl upload ./build Production:site/`, `kybl share Production:photos/a.jpg --expires 1d`.
+  Servers and Dropbox have no root part: `kybl ls Server:var/www/`.
+  `kybl help` lists everything; `--json` for scripts.
+- **Access per connection**: *off* (not even listed), *read* (list, search, read, download, share
+  links), *write* (also upload new files, make folders, copy, rename; deleting or replacing files
+  waits for your Allow in Kybl, declined after 5 minutes), *full* (no questions). Set it for every
+  connection, then set single ones differently: the list shows only those, with a filter to find
+  any other, so hundreds of connections stay manageable. "This device" is never available to agents.
+- Existing files are never replaced without `--overwrite` (and then you're asked); a download next
+  to an existing local file gets a numbered name. Uploads and downloads appear in the transfer list
+  and carry on if the agent stops.
+- **Local disk**: agents read and write only in your home folder (not its hidden folders,
+  `~/Library`, AppData or Kybl's own) and the temporary folder; links inside folders aren't uploaded.
+- Share links on cloud drives make a public link in the account, so they ask first; on S3, Azure and
+  GCS they are signed URLs that expire by themselves.
+- **How it works**: the running app listens on `~/.kybl/kybl.sock` (only your account can open it)
+  or a named pipe on Windows. The command and the MCP server only pass requests along, so keys
+  stay in the app and every request is checked and logged (Settings → AI agents → Recent activity;
+  changes are kept apart from refusals, so a flood of junk can't push them out). The name an agent
+  gives is its own claim and is shown as such.
+  If Kybl isn't running, the command starts it in the menu bar (`KYBL_NO_LAUNCH=1` to not).
+- Tests: `scripts/agent-e2e.sh` drives a debug build against a throwaway S3 server under a
+  temporary HOME (see the script's header).
 
 ## Develop
 ```bash

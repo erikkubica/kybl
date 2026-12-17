@@ -95,6 +95,8 @@ export type TermImpl = {
   action: (sid: string, a: TermAction) => void;
   /** where the shell's connection folder is on the server (SFTP), once connected */
   remoteBase: (sid: string) => string | null | undefined;
+  /** a server's login shell when it takes POSIX quoting ("csh": except `!`), else null */
+  remoteShell: (sid: string) => "posix" | "csh" | null;
   /** how the shell on this computer wants paths typed, once started (null on a server) */
   quoting: (sid: string) => Quoting | null | undefined;
   /** sends `text` to the shell as typed keys (no paste, the keyboard stays where it is) */
@@ -218,6 +220,11 @@ export function gcTerminals(keep: Set<string>) {
 
 export function terminalRemoteBase(sid: string) {
   return impl?.remoteBase(sid);
+}
+
+/** A server terminal's shell, when paths may be typed into it (see `TermImpl.remoteShell`). */
+export function terminalRemoteShell(sid: string): "posix" | "csh" | null {
+  return impl?.remoteShell(sid) ?? null;
 }
 
 /** How terminal `sid` on this computer wants paths typed; null until its shell is up and has said. */

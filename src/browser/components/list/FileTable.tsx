@@ -351,15 +351,21 @@ export function FileTable({
         setWidths(latest);
       }
     };
+    // ends on release, and also when the system takes the pointer away or the window loses focus
+    // mid-drag (else the column would keep following the mouse)
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      window.removeEventListener("blur", up);
       setResizing(null);
       if (isName) saveNameW(latestName);
       else saveWidths(latest);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    window.addEventListener("blur", up);
   };
   /**
    * Double-click on a column's edge: as wide as its longest text, in the whole folder (or its
@@ -745,6 +751,7 @@ export function FileTable({
               data-drop={folder ? e.key : undefined}
               data-spring={folder ? "" : undefined}
               className={`row ${sel ? "selected" : ""} ${folder ? "is-folder" : ""} ${i === nav.activeIndex && !upActive ? "active" : ""} ${mark?.kind === "ignored" ? "git-ignored" : ""}`}
+              title={mark?.kind === "ignored" ? "Ignored by git (.gitignore): it isn’t part of the repository" : undefined}
               role="row"
               aria-rowindex={i + 2}
               aria-selected={sel}

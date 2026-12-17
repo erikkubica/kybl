@@ -39,3 +39,5 @@ settings-connections one-root settings-connections
 settings-cache-and-data one-root settings-cache-and-data
 settings-keyboard-shortcuts one-root settings-keyboard-shortcuts
 edit-external one-root edit-external
+settings-ai-agents one-root settings-ai-agents 1200 900
+agent-ask agent-ask agent-ask

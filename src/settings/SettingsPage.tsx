@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { ISSUES_URL, RELEASES_URL, openHelpLink, openManual, type ManualTopic } from "../core/manual";
 import { askBeforeEveryPaste, onPasteTrustChange, pasteTrustCount, setTerminalShell, terminalShell, terminalShells, type ShellChoice } from "../terminal/api";
 import { getVersion } from "@tauri-apps/api/app";
@@ -11,6 +11,8 @@ import { MBPS, TRANSFER_DEFAULTS, loadTransferPrefs, saveTransferPrefs, useTrans
 import { IMAGE_MODES } from "../thumbs/imageMode";
 import type { Profile } from "../core/types";
 import { ConnectionsSection } from "./ConnectionsSection";
+import { Row, Seg, Switch } from "./controls";
+import { AgentsSection } from "../agent/AgentsSection";
 import { KyblLockup } from "../ui/components/KyblMark";
 import { SyncSection } from "../sync/SyncSection";
 // WP-E4: drives
@@ -106,7 +108,7 @@ import { ON_OS } from "../core/osNames";
 /** Shortcut keys show Mac glyphs on a Mac, Ctrl, Alt and Shift elsewhere. */
 const MAC = /Mac/i.test(navigator.userAgent);
 
-export type SettingsPageId = "general" | "appearance" | "browsing" | "transfers" | "actions" | "sync" | "drives" | "connections" | "storage" | "shortcuts";
+export type SettingsPageId = "general" | "appearance" | "browsing" | "transfers" | "actions" | "agents" | "sync" | "drives" | "connections" | "storage" | "shortcuts";
 type Page = SettingsPageId;
 
 const NAV: { title: string; items: { id: Page; label: string; icon: IconName }[]; links?: { label: string; icon: IconName; open: () => void }[] }[] = [
@@ -118,6 +120,7 @@ const NAV: { title: string; items: { id: Page; label: string; icon: IconName }[]
       { id: "browsing", label: "Browsing", icon: "folder" },
       { id: "transfers", label: "Transfers and sharing", icon: "upload" },
       { id: "actions", label: "Actions", icon: "play" },
+      { id: "agents", label: "AI agents", icon: "terminal" },
     ],
   },
   {
@@ -148,6 +151,7 @@ const PAGE_HELP: Record<Page, ManualTopic> = {
   browsing: "settings-browsing",
   transfers: "settings-transfers",
   actions: "actions",
+  agents: "settings-general",
   sync: "sync",
   drives: "drives",
   connections: "settings-connections",
@@ -313,17 +317,6 @@ function UpdatesRows({ onToast }: { onToast: (kind: "success" | "error" | "info"
 const PHOTOS_HINT =
   "Previews of images in lists and grids. Off shows plain file icons. Placeholders are light, blurry previews. Thumbnails download each photo's preview once.";
 
-function Row({ label, hint, stack, children }: { label: ReactNode; hint?: string; stack?: boolean; children?: ReactNode }) {
-  return (
-    <div className={`set-row ${stack ? "stack" : ""}`}>
-      <div className="set-label">
-        {label}
-        {hint && <small>{keys(hint)}</small>}
-      </div>
-      {children}
-    </div>
-  );
-}
 
 /** Which shell terminals on this computer run (Windows: PowerShell, Command Prompt, WSL, Git Bash); nothing elsewhere. */
 function ShellRow() {
@@ -415,31 +408,6 @@ function CacheRow({ onToast }: { onToast: (kind: "success" | "error" | "info", t
   );
 }
 
-function Seg<T extends string | number>({
-  value,
-  options,
-  onChange,
-  label,
-}: {
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (v: T) => void;
-  label: string;
-}) {
-  return (
-    <div className="seg" role="group" aria-label={label}>
-      {options.map((o) => (
-        <button key={String(o.value)} className={o.value === value ? "on" : ""} aria-pressed={o.value === value} onClick={() => onChange(o.value)}>
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return <button className={`switch ${on ? "on" : ""}`} role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} />;
-}
 
 const COLUMN_CHOICES: { id: ColumnId; label: string }[] = [
   { id: "size", label: "Size" },
@@ -954,6 +922,7 @@ export function SettingsPage({
             {page === "sync" && <SyncSection profiles={profiles} activeProfileId={activeProfileId} onToast={onToast} />}
             {page === "drives" && <MountsSection profiles={profiles} onToast={onToast} />}
             {page === "actions" && <ActionsSection onToast={onToast} />}
+            {page === "agents" && <AgentsSection profiles={profiles} onToast={onToast} />}
 
             {page === "connections" && (
               <ConnectionsSection profiles={profiles} onEditProfile={onEditProfile} onNewProfile={onNewProfile} onImportProfiles={onImportProfiles} onGroupMenu={onGroupMenu} />

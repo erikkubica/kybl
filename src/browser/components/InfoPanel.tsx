@@ -165,6 +165,8 @@ export default function InfoPanel({ pane }: { pane: Pane }) {
   // the selected file's own status letter, when it has one
   const fileStatus = file != null && info ? info.changes.find((c) => c.path === file && c.kind !== "ignored") : undefined;
   const shown = info ? info.changes.filter((c) => c.kind !== "ignored") : [];
+  // why a file is dimmed in the list: git ignores it (itself, or a folder it is in)
+  const ignored = file != null && !!info?.changes.some((c) => c.kind === "ignored" && (c.path === file || (c.path.endsWith("/") && file.startsWith(c.path))));
   const open = (rel: string) => {
     const key = `${prefix}${rel}`;
     if (rel.endsWith("/")) return pane.navigate(key);
@@ -192,6 +194,7 @@ export default function InfoPanel({ pane }: { pane: Pane }) {
               ...(picked[0].kind === "file" ? [{ label: "Size", value: entrySize(picked[0]) }] : []),
               ...(picked[0].modified ? [{ label: "Modified", value: formatDateFull(picked[0].modified) }] : []),
               ...(picked[0].created ? [{ label: "Created", value: formatDateFull(picked[0].created) }] : []),
+              ...(ignored ? [{ label: "Git", value: "Ignored (.gitignore)" }] : []),
             ]}
           />
           {picked[0].kind === "folder" && (

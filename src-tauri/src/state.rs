@@ -720,19 +720,36 @@ pub async fn get_secret(state: &AppState, profile_id: &str) -> Result<Option<Str
 /// Changes the vault: `f` changes a copy of it (true: something changed), which is written and
 /// only then takes the place of the one in memory. A write that fails leaves memory as it was,
 /// so the app never runs on a secret the disk doesn't hold, or without one it does (B3-4).
+///
+/// Another running copy of Kybl (`open -n`, a second start on Windows or Linux) shares the vault
+/// file: each change starts from the file as it is now, read under a lock both copies take, so
+/// one copy's stale map never writes away a secret the other just saved (a new password, a
+/// renewed sign-in token).
 async fn change_vault(state: &AppState, f: impl FnOnce(&mut HashMap<String, String>) -> bool) -> Result<(), String> {
     let dir = state.vault_dir.get().map(PathBuf::as_path);
     let mut guard = state.secrets.lock().await;
-    if guard.is_none() {
-        *guard = Some(vault::read(dir)?);
-    }
-    let map = guard.as_mut().expect("vault loaded above");
-    let mut next = map.clone();
+    let _across = dir.and_then(lock_vault_file);
+    let fresh = match (dir, guard.as_ref()) {
+        (Some(_), _) | (None, None) => vault::read(dir)?,
+        (None, Some(m)) => m.clone(),
+    };
+    let mut next = fresh.clone();
     if f(&mut next) {
         vault::write(dir, &next)?;
-        *map = next;
+        *guard = Some(next);
+    } else {
+        *guard = Some(fresh);
     }
     Ok(())
+}
+
+/// Holds the vault's lock file (`vault.lock`) until dropped. Best effort: without it (a file
+/// system that can't lock) a change still starts from the file as it is.
+fn lock_vault_file(dir: &std::path::Path) -> Option<std::fs::File> {
+    std::fs::create_dir_all(dir).ok()?;
+    let f = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(dir.join("vault.lock")).ok()?;
+    f.lock().ok()?;
+    Some(f)
 }
 
 pub async fn set_secret(state: &AppState, profile_id: &str, secret: &str) -> Result<(), String> {

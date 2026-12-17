@@ -398,6 +398,7 @@ const syncStatus: Record<string, Record<string, unknown>> = {
 };
 let syncPausedAll = false;
 const prefs = { closeToTray: true, launchAtLogin: false };
+let agentSettings: { enabled: boolean; defaultAccess: string; connections: Record<string, string> } = { enabled: true, defaultAccess: "read", connections: { p1: "write", n1: "full" } };
 // ?update in the URL pretends a new version is out, to design the update card
 const updateRelease = {
   version: "0.4.0",
@@ -1397,6 +1398,42 @@ async function handle(cmd: string, a: any): Promise<unknown> {
       if (!a.force) throw "busy";
       location.reload();
       return null;
+    // AI agents (Settings → AI agents)
+    case "clipboard_contents":
+      // the browser preview has no system clipboard to read: ⌘V pastes Kybl's own items
+      return { change: null, files: [], image: null };
+    case "agent_settings":
+      return agentSettings;
+    case "agent_settings_save":
+      agentSettings = a.settings;
+      return agentSettings;
+    case "agent_activity":
+      return [
+        { at: Date.now() - 60_000, client: "Claude Code", method: "upload", target: "Demo S3:photos/2024/site/", outcome: "ok" },
+        { at: Date.now() - 300_000, client: "Codex", method: "rm", target: "Demo S3:photos/tmp/", outcome: "declined", detail: "The user declined this in Kybl." },
+      ];
+    case "agent_pending":
+      // ?agentask (or the agent-ask screenshot seed) shows the question an agent puts before deleting
+      return location.search.includes("agentask") || localStorage.getItem("shots.agentask")
+        ? [{ id: "q1", client: "Claude Code", title: "Delete 2 files and 1 folder (14 files inside) from Demo S3:photos/", lines: ["2024/old-hero.jpg", "2024/draft.psd", "tmp/"], destructive: true, warning: "This can’t be undone.", expires: Date.now() + 287_000 }]
+        : [];
+    case "agent_activity_clear":
+      return [];
+    case "agent_approval_answer":
+      return true;
+    case "agent_integrations":
+    case "agent_integration_set":
+    case "agent_launcher_install":
+      return {
+        launcher: "/Users/demo/.kybl/bin/kybl",
+        launcherReady: true,
+        apps: [
+          { id: "claude-code", name: "Claude Code", how: "skill", detected: true, installed: a?.id === "claude-code" ? a.on : true, path: "/Users/demo/.claude/skills/kybl/SKILL.md" },
+          { id: "codex", name: "Codex", how: "skill", detected: true, installed: a?.id === "codex" ? a.on : false, path: "/Users/demo/.codex/skills/kybl/SKILL.md" },
+          { id: "claude-desktop", name: "Claude Desktop", how: "mcp", detected: true, installed: false, path: "/Users/demo/Library/Application Support/Claude/claude_desktop_config.json" },
+          { id: "cursor", name: "Cursor", how: "mcp", detected: false, installed: false, path: "/Users/demo/.cursor/mcp.json" },
+        ],
+      };
     case "get_app_prefs":
       return prefs;
     case "set_app_prefs":

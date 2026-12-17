@@ -301,6 +301,9 @@ function evaluationProblem(t: string): string | null {
       if (flagged(/n/)) return codeWhy("`declare -n` (a name reference, which reads a variable's value as a name with a subscript)");
     }
     if ((has("printf") || has("print")) && has("-v")) return codeWhy("`printf -v`, which takes its variable name as code");
+    // zsh: `print -P` expands prompt sequences (and `$(…)` with promptsubst set), `print -z` queues
+    // its text on the command line
+    if (has("print") && words.some((w) => w.startsWith("-") && !w.startsWith("--") && /[Pz]/.test(w))) return codeWhy("zsh's `print -P` or `print -z`, which run text as code");
     if ((has("[") || has("[[") || has("test")) && (has("-v") || has("-R"))) return codeWhy("a `-v` or `-R` test, which takes its variable name as code");
     // the command words: the first after keywords, redirections and `NAME=value` assignments, and
     // every word after a prefix such as `command -p` or `env`

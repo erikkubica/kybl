@@ -60,6 +60,11 @@ fn safe_keys_never_leave_the_folder() {
     assert_eq!(safe_key("a/b.txt", false).as_deref(), Some("a/b.txt"));
     assert_eq!(safe_key("./a//b/", true).as_deref(), Some("a/b/"));
     assert_eq!(safe_key("a\\b.txt", false).as_deref(), Some("a/b.txt"));
+    // names that aren't what they look like are left out
+    assert_eq!(safe_key("invoice\u{202E}fdp.exe", false), None);
+    assert_eq!(safe_key("a\nb.txt", false), None);
+    assert_eq!(safe_key("a\u{1b}[31mb.txt", false), None);
+    assert_eq!(safe_key("café/naïve.txt", false).as_deref(), Some("café/naïve.txt"));
     for bad in ["../x", "a/../../x", "a/..", "/etc/passwd", "\\\\server\\x", "C:\\x", "c:x", "a\0b", "", "./", ".."] {
         assert_eq!(safe_key(bad, false), None, "{bad:?}");
     }

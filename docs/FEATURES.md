@@ -395,6 +395,7 @@ Where: file operations and the dialogs behind them.
 #### Copy, cut, paste, move
 - **Copy / Cut (⌘C / ⌘X)** remember the items and also put their addresses on the system clipboard as text (S3 URIs on S3, full paths on This computer, paths in the root elsewhere), one per line.
 - **Paste (⌘V)** drops into the folder on screen, or into a folder via "Paste into “folder”". A cut is used up only once the move actually ran.
+- **Paste from outside Kybl (⌘V):** when something was copied outside Kybl after Kybl's own items (the clipboard's change counter moved on), ⌘V uploads that instead: files copied in Finder (macOS pasteboard file URLs) or Explorer (Windows CF_HDROP), or an image (PNG, TIFF or JPEG on macOS; the web clipboard on Windows and Linux) saved as "Pasted image YYYY-MM-DD at HH.MM.SS.png". Name clashes ask as any upload does. With nothing to paste it says so.
 - Paste works across connections: it takes the same route as dragging or F5/F6. Between two clouds a background job copies (a confirm with a path to edit comes first). Between This computer and a cloud the files are uploaded or downloaded, and the originals always stay (a cut becomes a copy there).
 - **Copy to ▸ / Move to ▸** (item menu) send the selection to another open pane's folder, a place sent to lately or a favorite, or "Choose folder…" for the destination picker. Folders on the same connection are copied or moved on the spot; anywhere else becomes a background job. **Copy / Move to…** (Keep & sync, and the sidebar's connection and bucket menus) does the same for a whole folder, bucket or connection through the job dialog (it replaced "Copy this folder to…" and "Copy everything to…").
 - Copying into the folder the items are already in duplicates them as "name (1).ext" without asking.
@@ -566,7 +567,7 @@ Opened by Open on a supported file, Open with ▸ Kybl, or Quick Look. Shows an 
 - **Group by** (Name, Kind, Type, Size, Date modified, Date created) draws headed groups in both views; clicking a heading selects its items. Grouping loads the whole folder, as sorting does.
 - Folders first (Settings, on by default). Dates in the format chosen in Settings (Friendly, System or a pattern). Sizes decimal (MB) or binary (MiB). Columns also set in Settings → Browsing.
 - Large S3 folders list in pages; the status bar says when only the first N items are loaded.
-- Git awareness on This computer: a branch chip in the status bar and per-item marks (M modified, A added, D deleted, R renamed, C conflicted, U untracked, ignored; a dot on folders with changes inside).
+- Git awareness on This computer: a branch chip in the status bar and per-item marks (M modified, A added, D deleted, R renamed, C conflicted, U untracked; a dot on folders with changes inside). Items git ignores are dimmed a little (full strength when picked or hovered), say "Ignored by git (.gitignore)" on hover, and Get Info shows Git: Ignored.
 
 #### Sorting
 By Name, Date modified, Date created, Size, Kind or Type (the extension), ascending or descending: click a column header, or the Sort and group menu, or the palette ("Sort by Name / Date Modified / Size / Kind", "Reverse Sort Order"). Name sort starts ascending; Size, Modified and Kind sort descending when chosen from the palette. Sorting by size or date, and grouping, load the whole folder first (up to a limit).
@@ -1079,6 +1080,8 @@ Only Kybl Storage can create a bucket from the app ("New bucket"). The account o
 - Failed rows stay in the list with a plain-language error. Finished successful rows are trimmed (the latest 500 are kept once a batch ends).
 - Compress and extract actions show as single rows in the same list.
 - Files edited in another app and saved back also show here, but cannot be paused or cancelled from there.
+- Uploads and downloads started by an AI agent (3.5a) show here too and keep going if the agent stops.
+- An upload whose file changed on disk while it went up ends as an error ("The file changed while it was being uploaded…") instead of leaving a mix of old and new on the server. A download resumed from a busy server retries the resume (3 times) rather than starting over, and keeps the partial file if it still fails.
 - Settings › Transfers and sharing › Downloads:
   - **Ask where to save downloads.** Off means files go straight to the download folder, and an existing name is kept with the new file getting a number such as "x (1)".
   - **Download folder.**
@@ -1354,7 +1357,7 @@ Not connection-specific, but jobs depend on it: on computers "Keep running in th
 
 ### Settings (desktop)
 
-The Settings page is a full window page (Esc or "Back to app" closes). Left navigation, three groups: **Settings** (General, Appearance, Browsing, Transfers and sharing, Actions), **Storage** (Folder sync, Drives, Connections, Cache and data), **Help** (Keyboard shortcuts, plus three links that open in the browser: User manual, What's new, Report a problem). Each page's header has a **Help** button that opens that page's section of the manual. The tray and the Check for Updates menu item open Settings directly on a page (General for updates, Folder sync for sync).
+The Settings page is a full window page (Esc or "Back to app" closes). Left navigation, three groups: **Settings** (General, Appearance, Browsing, Transfers and sharing, Actions, AI agents), **Storage** (Folder sync, Drives, Connections, Cache and data), **Help** (Keyboard shortcuts, plus three links that open in the browser: User manual, What's new, Report a problem). Each page's header has a **Help** button that opens that page's section of the manual. The tray and the Check for Updates menu item open Settings directly on a page (General for updates, Folder sync for sync).
 
 #### 3.1 General
 | Setting | Options | Default | Notes |
@@ -1415,6 +1418,23 @@ Limits are shared across all running transfers and apply live; they stay in sync
 - **Cache and data:** Clear cache (thumbnails, placeholders and recently opened files; shows current sizes; files opened in other apps in the last hour are kept). **Reset all settings** (two-step confirm) returns settings, transfer settings, compact layout, tray setting and auto-update to defaults. It keeps connections, favorites, sync, actions, layout, sort, tile size, sidebar state and Open at login.
 - **Keyboard shortcuts:** the full read-only list (about 55 entries) in OS-correct glyphs.
 - **Tunnels** have no page here: they live in a connection's form and menus (4.9).
+
+#### 3.5a AI agents (desktop)
+Settings › AI agents lets coding agents and scripts on this computer work with your connections through the running app. Off until switched on; computer app only.
+
+| Setting | Options | Default | Notes |
+|---|---|---|---|
+| Let AI agents use Kybl | on or off | off | The whole feature. Off: every request is refused. |
+| For every connection | Off, Read, Write, Full | Read | Read: list, search, read, download, share links. Write: also upload new files, folders, copy, rename; deleting or replacing waits for the user's Allow. Full: no questions. |
+| Connections | per connection: Default, Off, Read, Write, Full | Default | The list shows only connections set differently, with a filter (name, address, group, bucket, host) to find any other and "Show all N"; long lists draw 50 rows at a time. "This device" is never open to agents. |
+| Agent apps | Connect / Remove for Claude Code, Codex, Claude Desktop, Cursor | | Claude Code and Codex get a skill (`~/.claude/skills/kybl/SKILL.md`, `~/.codex/skills/kybl/SKILL.md`); Claude Desktop and Cursor get a `kybl` MCP server entry (their config is backed up first). |
+| Command line | Copy path | | `~/.kybl/bin/kybl` (also `$KYBL_CLI` in Kybl's terminal); starts Kybl in the menu bar when it isn't running. |
+| Recent activity | list, Clear | | Changes (kept apart, 2 MB) and refusals, declines, errors and cancels (256 KB), on this computer only. |
+
+- **The question:** a destructive request on a Write connection opens a dialog naming the agent ("it calls itself …"), listing what goes, with Decline focused and Allow armed only after 600 ms. Declined by itself after 5 minutes; at most 5 questions wait at once (more are refused as busy). An agent that hangs up while asked is logged as cancelled. Making a public link on a cloud drive also asks.
+- **Never silently replaced:** uploads, copies and downloads refuse existing names unless the agent passes overwrite (then the user is asked on Write); a download next to an existing local file gets a numbered name.
+- **Local disk:** agents read and write only in the home folder (not hidden entries directly in it, `~/Library`, AppData or Kybl's own folders) and the temporary folder, checked after links are resolved. Links inside an uploaded folder are skipped and counted.
+- **Plumbing:** the app listens on `~/.kybl/kybl.sock` (mode 600) or, on Windows, a named pipe with a random name restricted to the user. The CLI and the MCP server (`kybl mcp`) only relay requests; keys never leave the app. Exit codes: 0 done, 1 failed (not found included), 2 wrong use, 3 refused, declined or cancelled, 4 Kybl not reachable.
 
 #### 3.6 Settings that exist but are not in the page
 - `sidebarHidden`, `sort`, `groupBy`, `tileSize`, `favorites`, `quickInfo` (Quick Look's info column; shown by default in a wide window), `showHiddenFiles`. These are changed in the UI directly.

@@ -178,11 +178,16 @@ export function useEntryActions(pane: PaneCore, env: PaneEnv) {
     const label = caps?.roots === "drives" ? (pane.bucketLabel ?? undefined) : undefined;
     void copyText(keysList.map((k) => itemAddress(addr, bucket, k, label)).join("\n"), keysList.length > 1 ? "Paths" : "Path");
   };
+  const whereRef = useRef("");
+  whereRef.current = `${profile?.id}\u0000${bucket}\u0000${prefix}`;
   /** what Go to folder starts with and says, for this kind of connection */
   const goTo = goToText(addr, bucket ?? "", prefix, pane.bucketLabel ?? bucket ?? "");
   /** Go to folder: a path in this bucket, `bucket/path` or an s3:// address; on this computer a full path. */
   const goToPath = async (input: string) => {
     if (!profile) return;
+    // where the pane was when asked: a slow check must not pull it back after the user moved on
+    const asked = `${profile.id}\u0000${bucket}\u0000${prefix}`;
+    const stillHere = () => whereRef.current === asked;
     const names = conns.bucketsBy[profile.id]?.names ?? [];
     let loc = parseLocation(input, names);
     if (addr === "local" && isAbsolutePath(input)) {
@@ -199,10 +204,12 @@ export function useEntryActions(pane: PaneCore, env: PaneEnv) {
       // the path of a file opens its folder with the file selected
       try {
         const r = await api.existing(profile.id, b, [pre], [`${pre}/`]);
+        if (!stillHere()) return;
         if (!r.prefixes.length && r.keys.length) return pane.go(profile, b, parentPrefix(pre), { selectKey: pre });
       } catch {
         /* treat it as a folder */
       }
+      if (!stillHere()) return;
       pre += "/";
     }
     pane.go(profile, b, pre);

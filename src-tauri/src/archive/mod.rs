@@ -152,7 +152,9 @@ async fn local_file<R: Runtime>(
     }
     let e = src.stat(root, key).await?.ok_or_else(StorageError::not_found)?;
     let ext = if Format::of(key) == Some(Format::TarGz) { "tgz" } else { key.rsplit('.').next().unwrap_or("bin") };
-    let to = work_dir(app)?.join(format!("{:016x}.{ext}", index::fnv(&format!("{id}|{}|{}", e.size, e.etag.unwrap_or_default()))));
+    // the time counts too: a server without ETags (SFTP, FTP, WebDAV) gives a rebuilt archive of
+    // the same size away only by it, and the old copy must not be served for it
+    let to = work_dir(app)?.join(format!("{:016x}.{ext}", index::fnv(&format!("{id}|{}|{}|{}", e.size, e.etag.unwrap_or_default(), e.modified.unwrap_or_default()))));
     if std::fs::metadata(&to).is_ok_and(|m| m.len() == e.size.max(0) as u64) {
         return Ok(to);
     }

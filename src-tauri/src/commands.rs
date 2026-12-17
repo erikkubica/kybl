@@ -703,6 +703,10 @@ pub async fn folder_size(
     };
     let flag = Arc::new(AtomicBool::new(false));
     state.cancels.lock().await.insert(op_id.clone(), flag.clone());
+    // a Stop pressed before this id was registered (while the connection opened)
+    if crate::transfer::queue::take_early_cancel(&op_id) {
+        flag.store(true, Ordering::Relaxed);
+    }
     // a few events a second is plenty, even when a fast server lists many pages a second
     let mut last = std::time::Instant::now() - Duration::from_secs(1);
     let result = prefix_size(&client, &bucket, &prefix, Some(&flag), |bytes, objects| {
@@ -764,6 +768,10 @@ pub async fn search_objects(
     let flag = Arc::new(AtomicBool::new(false));
     if let Some(id) = &op_id {
         state.cancels.lock().await.insert(id.clone(), flag.clone());
+        // a Stop pressed before this id was registered (while the connection opened)
+        if crate::transfer::queue::take_early_cancel(&id) {
+            flag.store(true, Ordering::Relaxed);
+        }
     }
     let result = search_scan(&client, &bucket, &prefix, &m, MAX_SCAN, MAX_RESULTS, &flag, |scanned, found| {
         if let Some(id) = &op_id {
@@ -1101,6 +1109,10 @@ pub async fn delete_objects(
     let op = op_id.unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
     let flag = Arc::new(AtomicBool::new(false));
     state.cancels.lock().await.insert(op.clone(), flag.clone());
+    // a Stop pressed before this id was registered (while the connection opened)
+    if crate::transfer::queue::take_early_cancel(&op) {
+        flag.store(true, Ordering::Relaxed);
+    }
     let _job = Job::start();
     let emit = |phase: &'static str, done: u64, total: u64| {
         let _ = app.emit("move-progress", MoveProgress { op_id: op.clone(), phase, done, total, bytes: 0, total_bytes: 0 });
@@ -1108,8 +1120,13 @@ pub async fn delete_objects(
     let result = async {
         let mut all: Vec<String> = keys;
         for p in &prefixes {
-            all.extend(list_all(&client, &bucket, p).await?.into_iter().map(|o| o.key));
+            // a folder is everything under `name/`: without the slash `a/b` would take `a/bc/` too
+            let p = if p.is_empty() || p.ends_with('/') { p.clone() } else { format!("{p}/") };
+            all.extend(list_all(&client, &bucket, &p).await?.into_iter().map(|o| o.key));
             emit("listing", 0, all.len() as u64);
+            if flag.load(Ordering::Relaxed) {
+                return Err(CANCELLED.to_string());
+            }
         }
         all.sort();
         all.dedup();
@@ -1166,6 +1183,7 @@ impl Headers {
 /// Under the single-copy limit, CopyObject copies the headers itself; with `replace` it sets
 /// those instead. Bigger objects go part by part, and a multipart upload starts with no headers
 /// at all, so they are read from the source first (or taken from `replace`) and set on it.
+#[allow(clippy::too_many_arguments)]
 pub(crate) async fn copy_object(
     client: &Client,
     src_bucket: &str,
@@ -1174,8 +1192,9 @@ pub(crate) async fn copy_object(
     dst: &str,
     size: i64,
     replace: Option<&Headers>,
+    class: Option<&str>,
 ) -> Result<(), String> {
-    copy_object_from(client, src_bucket, src, dst_bucket, dst, size, replace, MULTIPART_COPY_THRESHOLD).await
+    copy_object_from(client, src_bucket, src, dst_bucket, dst, size, replace, class, MULTIPART_COPY_THRESHOLD).await
 }
 
 /// [`copy_object`] with the size from which it copies part by part (tests use a small one).
@@ -1188,6 +1207,7 @@ async fn copy_object_from(
     dst: &str,
     size: i64,
     replace: Option<&Headers>,
+    class: Option<&str>,
     multipart_from: i64,
 ) -> Result<(), String> {
     let source = utf8_percent_encode(&format!("{src_bucket}/{src}"), COPY_SOURCE_SET).to_string();
@@ -1203,6 +1223,10 @@ async fn copy_object_from(
                 .set_content_language(h.content_language.clone())
                 .set_metadata(Some(h.metadata.clone()))
                 .set_storage_class(h.storage_class.as_deref().map(StorageClass::from));
+        } else if let Some(c) = class.filter(|c| !c.is_empty() && *c != "STANDARD") {
+            // CopyObject makes the copy STANDARD unless told otherwise: an Infrequent Access or
+            // Intelligent-Tiering file stays in its class (and on its price) when moved or copied
+            req = req.storage_class(StorageClass::from(c));
         }
         req.send().await.map_err(sdk_err)?;
         return Ok(());
@@ -1350,7 +1374,7 @@ async fn copy_many<R: tauri::Runtime>(
     let same_bucket = to_bucket == bucket;
 
     // 1. everything to copy
-    let mut jobs: Vec<(String, String, i64)> = Vec::new();
+    let mut jobs: Vec<(String, String, i64, Option<String>)> = Vec::new();
     for it in items {
         if same_bucket && it.from == it.to {
             return Err("Source and destination are the same".into());
@@ -1371,11 +1395,11 @@ async fn copy_many<R: tauri::Runtime>(
             }
             for o in listed {
                 let rest = o.key[it.from.len()..].to_string();
-                jobs.push((o.key.clone(), format!("{}{rest}", it.to), o.size));
+                jobs.push((o.key.clone(), format!("{}{rest}", it.to), o.size, o.storage_class.clone()));
             }
         } else {
             let h = client.head_object().bucket(bucket).key(&it.from).send().await.map_err(sdk_err)?;
-            jobs.push((it.from.clone(), it.to.clone(), h.content_length().unwrap_or(0)));
+            jobs.push((it.from.clone(), it.to.clone(), h.content_length().unwrap_or(0), h.storage_class().map(|c| c.as_str().to_string())));
         }
         emit("listing", 0, jobs.len() as u64, 0, 0);
     }
@@ -1395,10 +1419,10 @@ async fn copy_many<R: tauri::Runtime>(
             error = Some(CANCELLED.into());
         }
         while error.is_none() && set.len() < COPY_CONCURRENCY {
-            let Some((src, dst, size)) = queue.next() else { break };
+            let Some((src, dst, size, class)) = queue.next() else { break };
             let (client, bucket, to_bucket) = (client.clone(), bucket.to_string(), to_bucket.to_string());
             set.spawn(async move {
-                let r = copy_object(&client, &bucket, &src, &to_bucket, &dst, size, None).await;
+                let r = copy_object(&client, &bucket, &src, &to_bucket, &dst, size, None, class.as_deref()).await;
                 (src, size, r)
             });
         }
@@ -1482,6 +1506,10 @@ pub async fn move_many(
     };
     let flag = Arc::new(AtomicBool::new(false));
     state.cancels.lock().await.insert(op_id.clone(), flag.clone());
+    // a Stop pressed before this id was registered (while the connection opened)
+    if crate::transfer::queue::take_early_cancel(&op_id) {
+        flag.store(true, Ordering::Relaxed);
+    }
     let _job = Job::start();
     let r = copy_many(&app, &client, &bucket, dest_bucket.as_deref(), &items, delete_source, Some(&op_id), Some(&flag)).await;
     state.cancels.lock().await.remove(&op_id);
@@ -1853,6 +1881,30 @@ mod tests {
         });
     }
 
+    /// `KYBL_TEST_MULTIPART_ENDPOINT` (adobe/s3mock keeps storage classes): a copy stays in the
+    /// source's storage class instead of becoming STANDARD (and costing more).
+    #[test]
+    fn a_copy_keeps_its_storage_class() {
+        let Ok(endpoint) = std::env::var("KYBL_TEST_MULTIPART_ENDPOINT") else {
+            return eprintln!("skipped: KYBL_TEST_MULTIPART_ENDPOINT not set");
+        };
+        let p = Profile { id: "t".into(), name: "t".into(), provider: "custom".into(), endpoint, region: "us-east-1".into(), access_key_id: "testkey".into(), path_style: true, ..Default::default() };
+        let client = build_client(&p, "testsecret");
+        tauri::async_runtime::block_on(async move {
+            let src = format!("class-{}/a.txt", uuid::Uuid::new_v4().simple());
+            client.put_object().bucket("testbucket").key(&src).body(aws_sdk_s3::primitives::ByteStream::from_static(b"hello")).storage_class(StorageClass::StandardIa).send().await.unwrap();
+            let h = client.head_object().bucket("testbucket").key(&src).send().await.unwrap();
+            if h.storage_class() != Some(&StorageClass::StandardIa) {
+                return eprintln!("skipped: this server doesn't keep storage classes");
+            }
+            let class = h.storage_class().map(|c| c.as_str().to_string());
+            let dst = format!("{src}.copy");
+            copy_object(&client, "testbucket", &src, "testbucket", &dst, 5, None, class.as_deref()).await.unwrap();
+            let h = client.head_object().bucket("testbucket").key(&dst).send().await.unwrap();
+            assert_eq!(h.storage_class(), Some(&StorageClass::StandardIa));
+        });
+    }
+
     /// Needs a multipart-capable server (`KYBL_TEST_MULTIPART_ENDPOINT`, e.g. adobe/s3mock):
     /// the part-by-part copy keeps the source's headers and metadata, across buckets too, and
     /// rewriting headers in place works on both paths.
@@ -1896,7 +1948,7 @@ mod tests {
                 ("testbucket", format!("{base}small-copy.jpg"), i64::MAX),
             ];
             for (bucket, dst, from) in copies {
-                copy_object_from(&client, "testbucket", &src, bucket, &dst, 1000, None, from).await.unwrap();
+                copy_object_from(&client, "testbucket", &src, bucket, &dst, 1000, None, None, from).await.unwrap();
                 let h = client.head_object().bucket(bucket).key(&dst).send().await.unwrap();
                 assert_eq!(h.content_type(), Some("image/jpeg"), "{bucket}/{dst}");
                 assert_eq!(h.cache_control(), Some("max-age=300"), "{bucket}/{dst}");
@@ -1911,7 +1963,7 @@ mod tests {
                 next.content_type = Some(format!("text/plain-{from}"));
                 next.cache_control = None;
                 next.metadata = HashMap::from([("team".to_string(), "ops".to_string())]);
-                copy_object_from(&client, "testbucket", &src, "testbucket", &src, 1000, Some(&next), from).await.unwrap();
+                copy_object_from(&client, "testbucket", &src, "testbucket", &src, 1000, Some(&next), None, from).await.unwrap();
                 let h = client.head_object().bucket("testbucket").key(&src).send().await.unwrap();
                 // s3mock keeps the old Content-Type on CopyObject even with REPLACE (real S3,
                 // MinIO and Ceph set it), so only the part-by-part path is checked for it here

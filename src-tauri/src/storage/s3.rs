@@ -101,7 +101,7 @@ impl S3Backend {
         }
         if !is_dir {
             let h = self.client.head_object().bucket(&from.root).key(&from.path).send().await.map_err(sdk_err)?;
-            copy_object(&self.client, &from.root, &from.path, &to.root, &to.path, h.content_length().unwrap_or(0), None).await?;
+            copy_object(&self.client, &from.root, &from.path, &to.root, &to.path, h.content_length().unwrap_or(0), None, h.storage_class().map(|c| c.as_str())).await?;
             return Ok(vec![from.path.clone()]);
         }
         if from.root == to.root && to.path.starts_with(&from.path) {
@@ -110,7 +110,7 @@ impl S3Backend {
         let mut copied = Vec::new();
         for o in list_all(&self.client, &from.root, &from.path).await? {
             let dst = format!("{}{}", to.path, &o.key[from.path.len()..]);
-            copy_object(&self.client, &from.root, &o.key, &to.root, &dst, o.size, None).await?;
+            copy_object(&self.client, &from.root, &o.key, &to.root, &dst, o.size, None, o.storage_class.as_deref()).await?;
             copied.push(o.key);
         }
         Ok(copied)
@@ -444,7 +444,12 @@ impl Storage for S3Backend {
     ) -> SResult<(u64, u64)> {
         let mut all: Vec<String> = files.to_vec();
         for d in dirs {
-            all.extend(list_all(&self.client, root, d).await?.into_iter().map(|o| o.key));
+            // a folder is everything under `name/`: without the slash `a/b` would take `a/bc/` too
+            let d = if d.is_empty() || d.ends_with('/') { d.clone() } else { format!("{d}/") };
+            all.extend(list_all(&self.client, root, &d).await?.into_iter().map(|o| o.key));
+            if cancel.load(Ordering::Relaxed) {
+                return Err(StorageError::cancelled());
+            }
         }
         all.sort();
         all.dedup();

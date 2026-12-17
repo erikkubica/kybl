@@ -390,6 +390,8 @@ pub struct DownloadPlanOpts {
     /// files removed on the other side go to the Trash here (only ones not edited here)
     pub mirror_deletes: bool,
     pub guard: Guard,
+    /// this computer's disk takes `A.txt` and `a.txt` for one file (macOS, Windows)
+    pub case_insensitive: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -450,11 +452,15 @@ pub fn plan_download(local: &HashMap<String, LocalMeta>, base: &dyn BaseState, r
     }
     let mut gone: Vec<&str> = base.paths().into_iter().filter(|k| !remote.contains_key(*k)).collect();
     gone.sort_unstable();
+    // renamed there only in case (`a.txt` to `A.txt`): on a disk that takes both for one file the
+    // old name *is* the new file, so it is never trashed
+    let folded: std::collections::HashSet<String> = if opts.case_insensitive { remote.keys().map(|k| k.to_lowercase()).collect() } else { Default::default() };
     let mut trash = Vec::new();
     for rel in gone {
         let t = base.entry(rel).cloned().unwrap_or_default();
+        let same_file_there = opts.case_insensitive && folded.contains(&rel.to_lowercase());
         // only remove a file the user hasn't touched since it was downloaded
-        if opts.mirror_deletes && local.get(rel).is_some_and(|l| t.local_matches(l)) {
+        if opts.mirror_deletes && !same_file_there && local.get(rel).is_some_and(|l| t.local_matches(l)) {
             trash.push((rel.to_string(), Side::Local));
         } else {
             p.forget.push(rel.to_string());
@@ -691,22 +697,16 @@ pub fn plan_twoway(
         }
         let fresh = opts.now - t.deleted_at <= ZOMBIE_WINDOW_MS;
         let lingers_remote = remote.get(&t.path).is_some_and(|r| t.base.remote_matches(r));
-        let lingers_local = local.get(&t.path).is_some_and(|l| t.base.local_matches(l));
+        // Only a listing of the other side lags. A file the scan of this computer finds is really
+        // there: one that is back is back on purpose (Put Back from the Trash keeps the same size
+        // and time) and is kept, never deleted again.
         let back = remote.contains_key(&t.path) || local.contains_key(&t.path);
-        if fresh && (lingers_remote || lingers_local) {
-            if lingers_remote {
-                remote.remove(&t.path);
-            }
-            if lingers_local {
-                local.remove(&t.path);
-            }
+        if fresh && lingers_remote {
+            remote.remove(&t.path);
             // the delete didn't stick where Kybl made it: make it again (deleting is idempotent)
-            let again = match t.side {
-                Side::Remote if lingers_remote && !local.contains_key(&t.path) => Some(Op::DeleteRemote(t.path.clone())),
-                Side::Local if lingers_local && !remote.contains_key(&t.path) => Some(Op::DeleteLocal(t.path.clone())),
-                _ => None,
-            };
-            plan.ops.extend(again);
+            if t.side == Side::Remote && !local.contains_key(&t.path) {
+                plan.ops.push(Op::DeleteRemote(t.path.clone()));
+            }
         } else if back {
             // put back on purpose, or something new under the old name
             plan.ops.push(Op::ClearTombstone(t.path.clone(), t.side));
@@ -1175,6 +1175,16 @@ mod tests {
     }
 
     #[test]
+    fn a_file_put_back_from_the_trash_right_away_stays() {
+        // the remote deleted "a", Kybl moved it to the Trash, the user put it back a minute later
+        // (same size and time): it is kept and uploaded again, not trashed a second time
+        let t = tomb("a", Side::Local, b(1, 5, 1, "e"), 10_000_000 - 60_000);
+        let p = plan_twoway(&map(&[("a", l(1, 5))]), &HashMap::new(), &HashMap::<String, BaseEntry>::new(), &[t], &opts());
+        assert!(!p.ops.iter().any(|o| matches!(o, Op::DeleteLocal(_))), "{:?}", p.ops);
+        assert!(p.ops.contains(&Op::ClearTombstone(s("a"), Side::Local)), "{:?}", p.ops);
+    }
+
+    #[test]
     fn an_interrupted_delete_finishes_on_the_next_run() {
         // the remote delete went through but the run ended before the base row was dropped
         let base = [("a", b(1, 5, 1, "e")), ("k", b(1, 5, 1, "k"))];
@@ -1291,6 +1301,19 @@ mod tests {
     }
 
     #[test]
+    fn a_rename_only_in_case_never_trashes_the_file_on_a_case_insensitive_disk() {
+        let base = map(&[("a.txt", b(1, 5, 1, "e"))]);
+        let local = map(&[("a.txt", l(1, 5))]);
+        let remote = map(&[("A.txt", r(1, "e"))]);
+        let mut o = DownloadPlanOpts { mirror_deletes: true, guard: Guard::default(), case_insensitive: true };
+        let p = plan_download(&local, &base, &remote, &o);
+        assert!(p.trash_local.is_empty(), "{:?}", p.trash_local);
+        // on a disk that keeps both apart it is a delete like any other
+        o.case_insensitive = false;
+        assert_eq!(plan_download(&local, &base, &remote, &o).trash_local, vec![s("a.txt")]);
+    }
+
+    #[test]
     fn download_keeps_local_edits_and_copies_on_conflict() {
         let base = map(&[("same", b(1, 5, 1, "e")), ("edited", b(1, 5, 1, "e")), ("both", b(1, 5, 1, "e")), ("removed", b(1, 5, 1, "e"))]);
         let local = map(&[("same", l(1, 5)), ("edited", l(2, 6)), ("both", l(2, 6)), ("removed", l(1, 5)), ("adopt", l(4, 1))]);
@@ -1301,10 +1324,10 @@ mod tests {
         assert_eq!(p.conflicts(), 1);
         assert_eq!(p.adopt.len(), 1);
         assert_eq!(p.forget, vec![s("removed")]);
-        let p = plan_download(&local, &base, &remote, &DownloadPlanOpts { mirror_deletes: true, guard: Guard::on() });
+        let p = plan_download(&local, &base, &remote, &DownloadPlanOpts { mirror_deletes: true, guard: Guard::on(), case_insensitive: false });
         assert_eq!(p.trash_local, vec![s("removed")]);
         // an empty listing never empties the folder
-        let p = plan_download(&local, &base, &HashMap::new(), &DownloadPlanOpts { mirror_deletes: true, guard: Guard::default() });
+        let p = plan_download(&local, &base, &HashMap::new(), &DownloadPlanOpts { mirror_deletes: true, guard: Guard::default(), case_insensitive: false });
         assert!(p.trash_local.is_empty());
         assert_eq!(p.held.unwrap().reason, HoldReason::SideEmpty(Side::Remote));
         // an untracked local file of the same size but another time (and no hash): kept aside

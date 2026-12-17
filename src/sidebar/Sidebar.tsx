@@ -460,7 +460,7 @@ export function Sidebar({
       if (!found.length) return;
       const d = e.key === "ArrowDown" ? 1 : -1;
       setCursor((c) => (c + d + found.length) % found.length);
-    } else if (e.key === "Enter") {
+    } else if (e.key === "Enter" && !e.nativeEvent.isComposing) {
       e.preventDefault();
       const hit = found[cursor];
       if (hit) openFound(hit.p);

@@ -267,6 +267,15 @@
                 <li><a href="#actions-run">Run an action</a></li>
               </ol>
             </li>
+            <li><a href="#ai-agents">AI agents</a>
+              <ol>
+                <li><a href="#agents-setup">Turn it on</a></li>
+                <li><a href="#agents-access">What agents may do</a></li>
+                <li><a href="#agents-ask">When Kybl asks you</a></li>
+                <li><a href="#agents-safety">Safe by default</a></li>
+                <li><a href="#agents-cli">The kybl command</a></li>
+              </ol>
+            </li>
             <li><a href="#command-palette">Command palette</a>
               <ol>
                 <li><a href="#palette-use">Using it</a></li>
@@ -281,6 +290,7 @@
                 <li><a href="#settings-browsing">Browsing</a></li>
                 <li><a href="#settings-transfers">Transfers and sharing</a></li>
                 <li><a href="#settings-actions">Actions</a></li>
+                <li><a href="#settings-agents">AI agents</a></li>
                 <li><a href="#settings-sync">Folder sync</a></li>
                 <li><a href="#settings-drives">Drives</a></li>
                 <li><a href="#settings-connections">Connections</a></li>
@@ -850,6 +860,7 @@
       <ul>
         <li><kbd>⌘C</kbd> copies and <kbd>⌘X</kbd> cuts the selected items. Their paths also go on the clipboard as text, so you can paste them into a chat or a terminal.</li>
         <li><kbd>⌘V</kbd> pastes into the folder on screen. To paste into a folder in the list, right-click it and choose <b>Paste into "folder"</b>.</li>
+        <li>Copied files in Finder, or an image (a screenshot, <b>Copy Image</b> in a browser)? <kbd>⌘V</kbd> in a pane copies those files there, or saves the image as <i>Pasted image (date and time).png</i>, on any connection. Whatever was copied last wins: items copied in Kybl, or the files or image copied elsewhere. Files copied in Explorer work on Windows too.</li>
         <li>Paste works across connections too. Between two clouds or servers, it starts a background copy job (you confirm the destination first). Between This computer and a connection, files are uploaded or downloaded and the originals always stay, so a cut becomes a copy there.</li>
         <li>Pasting a copy into the folder it came from makes "name (1).ext".</li>
       </ul>
@@ -1370,6 +1381,53 @@
     </section>
 
     <!-- ======================================================= -->
+    <section id="ai-agents" aria-labelledby="h-ai-agents">
+      <h2 id="h-ai-agents">AI agents</h2>
+      <p class="intro">Let Claude Code, Codex, Claude Desktop, Cursor or your own scripts work with your connections: list, search, read, upload, download, copy and share. They never see a key or password. They ask the running Kybl, which checks what you allowed, asks you before anything is lost, and writes down what they did. Computer app only; off until you turn it on.</p>
+
+      <h3 id="agents-setup">Turn it on</h3>
+      <ol class="steps">
+        <li>Open <a href="#settings-agents">Settings → AI agents</a> and switch on <b>Let AI agents use Kybl</b>.</li>
+        <li>Choose what agents may do <b>For every connection</b> (read is a good start).</li>
+        <li>Under <b>Agent apps</b>, click <b>Connect</b> next to your agent app. Claude Code and Codex get the Kybl skill, so they know the <code>kybl</code> command; Claude Desktop and Cursor get Kybl in their tools (MCP). Their settings file is backed up first, and only Kybl's entry changes. Restart Claude Desktop afterwards.</li>
+        <li>Ask your agent, for example: “upload the build folder to Production:site/” or “which photos in Hetzner media are bigger than 10 MB?”.</li>
+      </ol>
+      <figure class="shot"><picture><source srcset="/assets/shots/settings-ai-agents-dark.webp" media="(prefers-color-scheme: dark)"><img src="/assets/shots/settings-ai-agents.webp" alt="Settings, AI agents: the switch that lets agents use Kybl, read access for every connection, two connections set differently (write and full) with a filter to find others, and the agent apps to connect: Claude Code, Codex, Claude Desktop and Cursor." loading="lazy"></picture><figcaption>Settings, AI agents</figcaption></figure>
+
+      <h3 id="agents-access">What agents may do</h3>
+      <div class="tbl"><table>
+        <thead><tr><th>Access</th><th>Agents can</th></tr></thead>
+        <tbody>
+          <tr><td><b>Off</b></td><td>Nothing. The connection isn't even listed to them.</td></tr>
+          <tr><td><b>Read</b></td><td>List, search, read, download and make share links. Nothing changes on the server.</td></tr>
+          <tr><td><b>Write</b></td><td>Also upload new files, make folders, copy and rename. Before anything is deleted or replaced, Kybl asks you.</td></tr>
+          <tr><td><b>Full</b></td><td>Everything, deleting and replacing included, without asking. Still logged.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Set it for every connection, then set single connections differently. The list under <b>Connections</b> shows only the ones set differently; type in the filter to find any other by name, address or group, or click <b>Show all</b>. “This device” is never open to agents.</p>
+
+      <h3 id="agents-ask">When Kybl asks you</h3>
+      <p>On a connection with write access, an agent that wants to delete or replace files waits for you. Kybl shows what would go, with the agent's name (its own claim, so it's shown as such). <b>Allow</b> only works after a moment, so a stray click or keypress can't allow it. With no answer in 5 minutes it is declined. Making a public link on a cloud drive asks too, since it stays until you remove it.</p>
+      <figure class="shot"><picture><source srcset="/assets/shots/agent-ask-dark.webp" media="(prefers-color-scheme: dark)"><img src="/assets/shots/agent-ask.webp" alt="Kybl asks: Claude Code wants to delete 2 files and 1 folder with 14 files inside, lists them, warns that this can't be undone, and offers Decline or Allow, with the time left before it is declined by itself." loading="lazy"></picture><figcaption>An agent asks before deleting.</figcaption></figure>
+
+      <h3 id="agents-safety">Safe by default</h3>
+      <ul>
+        <li>Existing files are never replaced unless the agent asks to overwrite (and then you're asked). A download next to an existing file gets a numbered name.</li>
+        <li>On your computer, agents read and write only in your home folder (not its hidden folders, Library or AppData, nor Kybl's own) and the temporary folder. Links inside folders aren't followed out of them.</li>
+        <li>Uploads and downloads appear in Kybl's <a href="#transfers">transfer list</a> and carry on if the agent stops.</li>
+        <li><b>Recent activity</b> in Settings lists every change agents made, and anything refused, declined or cancelled. It stays on this computer; <b>Clear</b> removes it.</li>
+      </ul>
+
+      <h3 id="agents-cli">The kybl command</h3>
+      <p>Anything else, a script or another agent, can use the command <code>~/.kybl/bin/kybl</code> (in Kybl's terminal it is also in <code>$KYBL_CLI</code>; <b>Copy path</b> in Settings copies it). Places are written <code>connection:bucket/path</code>, or <code>connection:path</code> for servers and drives without buckets:</p>
+      <pre><code>kybl ls Production:photos/2024/
+kybl upload ./dist Production:site/
+kybl download "Web server:var/www/logs/" ~/Downloads/
+kybl share Production:photos/a.jpg --expires 1d</code></pre>
+      <p><code>kybl help</code> lists everything, and <code>--json</code> gives output for scripts. If Kybl isn't running, the command starts it in the menu bar.</p>
+    </section>
+
+    <!-- ======================================================= -->
     <section id="command-palette" aria-labelledby="h-command-palette">
       <h2 id="h-command-palette">Command palette</h2>
       <p class="intro">Press <kbd>⌘K</kbd> for one search box that finds connections, places, commands and the files in the folder on screen.</p>
@@ -1449,6 +1507,9 @@
 
       <h3 id="settings-actions">Actions</h3>
       <p>Your <a href="#actions">custom actions</a>: switch each on or off, edit it, set its shortcut, and export or import them.</p>
+
+      <h3 id="settings-agents">AI agents</h3>
+      <p>Whether <a href="#ai-agents">AI agents</a> may use Kybl, how far on each connection, connecting Claude Code, Codex, Claude Desktop and Cursor, and what agents did lately.</p>
 
       <h3 id="settings-sync">Folder sync</h3>
       <p>Your <a href="#sync">synced folders</a>, deletions waiting, conflicts, <b>Add folder</b>, and <b>Pause syncing</b>.</p>

@@ -310,6 +310,26 @@ async fn only_our_host_and_token_get_in() {
     assert_eq!(d.http.get(none).send().await.unwrap().status(), StatusCode::NOT_FOUND);
 }
 
+/// Ejecting the drive also closes connections kept alive: a client holding one can't go on
+/// reading (or writing into an upload queue that was stopped).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn stopping_the_drive_closes_open_connections() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let d = drive(false).await;
+    let mut sock = tokio::net::TcpStream::connect(("127.0.0.1", d.srv.port)).await.unwrap();
+    let path = d.srv.url().split_once(&format!(":{}", d.srv.port)).unwrap().1.to_string();
+    let ask = format!("GET {path}a.txt HTTP/1.1\r\nHost: 127.0.0.1:{}\r\n\r\n", d.srv.port);
+    sock.write_all(ask.as_bytes()).await.unwrap();
+    let mut buf = vec![0u8; 4096];
+    let n = sock.read(&mut buf).await.unwrap();
+    assert!(String::from_utf8_lossy(&buf[..n]).starts_with("HTTP/1.1 200"), "the first answer comes");
+    d.srv.stop();
+    // the kept-alive connection is closed: a second request gets nothing back
+    let _ = sock.write_all(ask.as_bytes()).await;
+    let got = tokio::time::timeout(Duration::from_secs(5), sock.read(&mut buf)).await.expect("closed, not hanging");
+    assert!(matches!(got, Ok(0) | Err(_)), "no answer after the stop");
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn read_only_drives_refuse_changes() {
     let d = drive(true).await;
