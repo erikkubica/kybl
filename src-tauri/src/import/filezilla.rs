@@ -46,7 +46,18 @@ impl Source for FileZilla {
         ("FileZilla site list", &["xml"])
     }
     fn parse(&self, path: &Path) -> Result<Vec<ImportedSite>, String> {
-        let raw = std::fs::read(path).map_err(|e| format!("Couldn't read the file: {e}"))?;
+        use std::io::Read;
+        // a regular file of a sane size: a site list is kilobytes, and a FIFO picked by mistake
+        // would never end
+        const MAX: u64 = 32 * 1024 * 1024;
+        if !std::fs::metadata(path).map_err(|e| format!("Couldn't read the file: {e}"))?.is_file() {
+            return Err("That isn't a file.".into());
+        }
+        let mut raw = Vec::new();
+        std::fs::File::open(path).and_then(|f| f.take(MAX + 1).read_to_end(&mut raw)).map_err(|e| format!("Couldn't read the file: {e}"))?;
+        if raw.len() as u64 > MAX {
+            return Err("That file is far too large to be a FileZilla site list.".into());
+        }
         let text = String::from_utf8_lossy(&raw);
         parse_str(&text)
     }

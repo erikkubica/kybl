@@ -233,7 +233,7 @@ export function MoveDialog({
                 onChange={(e) => setNewName(e.target.value)}
                 onKeyDown={(e) => {
                   e.stopPropagation();
-                  if (e.key === "Enter") createFolder();
+                  if (e.key === "Enter" && !e.nativeEvent.isComposing) createFolder();
                   if (e.key === "Escape") setCreating(false);
                 }}
                 onBlur={() => (newName.trim() ? createFolder() : setCreating(false))}

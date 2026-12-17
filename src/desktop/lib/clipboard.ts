@@ -4,7 +4,15 @@
  */
 import type { Entry } from "../../core/types";
 
-export type ItemClip = { mode: "copy" | "cut"; profileId: string; bucket: string; items: Entry[] };
+export type ItemClip = {
+  mode: "copy" | "cut";
+  profileId: string;
+  bucket: string;
+  items: Entry[];
+  /** the system clipboard's change counter right after these were copied: when it moved on, something
+   *  newer was copied elsewhere (a file in Finder, a screenshot) and ⌘V pastes that instead */
+  change?: number | null;
+};
 
 let clip: ItemClip | null = null;
 

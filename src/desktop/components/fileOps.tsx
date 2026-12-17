@@ -23,7 +23,7 @@ import { downloadClashGate, resolveDownloadClashes } from "../lib/downloadClash"
 import type { ResolveOpts } from "../../transfers/components/ConflictDialog";
 import { copyName, joinPath, numberedName, safeName, safeRelPath, shortHash } from "../lib/paths";
 import { undoStack, type UndoEntry } from "../lib/undo";
-import { itemClipboard } from "../lib/clipboard";
+import { itemClipboard, type ItemClip } from "../lib/clipboard";
 import { crossesDiskAt, viaJobAt, type Place } from "../../shell/lib/crossPane";
 import { localCopies, type LocalCopyVerb } from "../../transfers/lib/localCopyProgress";
 import { eachFileUnder, ListingStopped } from "../../transfers/lib/streamFiles";
@@ -544,7 +544,8 @@ ${picked.etag ?? ""}` : null;
   };
 
   // ---------------------------------------------------------------- delete
-  const askDelete = (list: Entry[]) => {
+  /** `onGo`: runs once the delete goes ahead (after the confirm), never on Cancel. */
+  const askDelete = (list: Entry[], onGo?: () => void) => {
     const { profile, bucket, settings } = c;
     if (!profile || bucket == null || list.length === 0) return;
     const folders = list.filter((e) => e.kind === "folder");
@@ -553,6 +554,7 @@ ${picked.etag ?? ""}` : null;
     const pid = profile.id;
     const b = bucket;
     const run = async () => {
+      onGo?.();
       const id = jobs.start({ kind: "delete", title: `Deleting ${what}` });
       c.autoShowActivity();
       c.deselect(list.map((e) => e.key));
@@ -1187,18 +1189,65 @@ ${picked.etag ?? ""}` : null;
   const clip = (list: Entry[], mode: "copy" | "cut") => {
     const { profile, bucket } = c;
     if (!profile || bucket == null || !list.length) return;
-    itemClipboard.set({ mode, profileId: profile.id, bucket, items: list });
+    const mine: ItemClip = { mode, profileId: profile.id, bucket, items: list };
+    itemClipboard.set(mine);
     const kind = addressKind({ roots: peekCaps(profile.id)?.roots, localPaths: c.localPaths, kind: profile.kind });
     const label = rootsMode(profile, peekCaps(profile.id)) === "drives" ? rootName(profile.id, bucket) : undefined;
-    navigator.clipboard?.writeText(list.map((e) => itemAddress(kind, bucket, e.key, label)).join("\n")).catch(() => {});
+    navigator.clipboard
+      ?.writeText(list.map((e) => itemAddress(kind, bucket, e.key, label)).join("\n"))
+      .catch(() => {})
+      // what the clipboard counter says once the addresses are on it: these items are the newest
+      .then(() => api.clipboardContents(false))
+      .then((r) => {
+        if (itemClipboard.get() === mine) mine.change = r.change;
+      })
+      .catch(() => {});
     toast("info", `${mode === "cut" ? "Cut" : "Copied"} ${whatOf(list)}. ${keys("Paste with ⌘V in another folder.")}`);
   };
 
-  /** ⌘V: copies or moves the clipped items into `dest` of the bucket on screen. */
-  const paste = (dest = c.prefix) => {
+  /**
+   * Files or an image on the system clipboard, when they are newer than the items copied in Kybl:
+   * files copied in Finder or Explorer, or an image (a screenshot, "Copy Image"), saved as a PNG.
+   */
+  const systemClip = async (cl: ItemClip | null): Promise<string[] | null> => {
+    const d = new Date();
+    const p2 = (n: number) => String(n).padStart(2, "0");
+    const name = `Pasted image ${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} at ${p2(d.getHours())}.${p2(d.getMinutes())}.${p2(d.getSeconds())}.png`;
+    const r = await api.clipboardContents(true, name).catch(() => null);
+    // Kybl's own items are still the newest thing copied (or there is no telling): those win
+    if (cl && (r?.change == null || r.change === cl.change)) return null;
+    if (r?.files.length) return r.files;
+    if (r?.image) return [r.image];
+    // where the app can't read images itself (Windows, Linux), the web clipboard can
+    if (OS !== "mac") {
+      try {
+        for (const item of (await navigator.clipboard?.read?.()) ?? []) {
+          const type = item.types.find((t) => t.startsWith("image/"));
+          if (!type) continue;
+          const blob = await item.getType(type);
+          return [await api.writeTempFile(type === "image/png" ? name : name.replace(/\.png$/, `.${type.slice(6).replace(/[^a-z0-9]/g, "") || "png"}`), await blob.arrayBuffer())];
+        }
+      } catch {
+        // no permission, or nothing readable
+      }
+    }
+    return null;
+  };
+
+  /**
+   * ⌘V: copies or moves the clipped items into `dest` of the bucket on screen, or, when something
+   * newer was copied outside Kybl, uploads those files or that image there.
+   */
+  const paste = async (dest = c.prefix) => {
     const cl = itemClipboard.get();
     const { profile, bucket } = c;
-    if (!cl || !profile || bucket == null) return;
+    if (!profile || bucket == null) return;
+    const outside = await systemClip(cl);
+    if (outside) {
+      await uploadPaths(outside, dest, { profileId: profile.id, bucket });
+      return;
+    }
+    if (!cl) return void toast("info", "Nothing to paste. Copy files here or in Finder, or copy an image, first.");
     const mode = cl.mode === "cut" ? "move" : "copy";
     const usedUp = () => {
       if (cl.mode === "cut" && itemClipboard.get() === cl) itemClipboard.clear();

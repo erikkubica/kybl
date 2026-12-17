@@ -270,31 +270,25 @@ pub(crate) async fn download_file(
     download_to(client, bucket, key, Path::new(dest), None, false, cancel, progress, None, &mut dl).await
 }
 
+type Resumed = (tokio::fs::File, u64, aws_sdk_s3::operation::get_object::GetObjectOutput);
+
 /// Opens the partial file of an earlier attempt to carry on from its end, asking the server for
-/// the rest of the same version of the object. None when that can't work (no partial file, the
-/// object changed, or the server ignores ranges); the download then starts over.
-async fn resume_from(
-    client: &Client,
-    bucket: &str,
-    key: &str,
-    part: &Path,
-    etag: &str,
-) -> Option<(tokio::fs::File, u64, aws_sdk_s3::operation::get_object::GetObjectOutput)> {
-    let (file, have) = dest::open_part(part).await?;
+/// the rest of the same version of the object. `Ok(None)` when that can't work (no partial file,
+/// the object changed, or the server ignores ranges); the download then starts over. `Err` for a
+/// failure that may pass (the network, a busy server): the
+/// partial file is kept, never thrown away over one bad moment.
+async fn resume_from(client: &Client, bucket: &str, key: &str, part: &Path, etag: &str) -> Result<Option<Resumed>, String> {
+    let Some((file, have)) = dest::open_part(part).await else { return Ok(None) };
     if have == 0 {
-        return None;
+        return Ok(None);
     }
-    let out = client
-        .get_object()
-        .bucket(bucket)
-        .key(key)
-        .range(format!("bytes={have}-"))
-        .if_match(etag)
-        .send()
-        .await
-        .ok()?;
-    out.content_range()?;
-    Some((file, have, out))
+    match client.get_object().bucket(bucket).key(key).range(format!("bytes={have}-")).if_match(etag).send().await {
+        Ok(out) if out.content_range().is_some() => Ok(Some((file, have, out))),
+        Ok(_) => Ok(None),
+        // 412 (replaced), 416 (shorter now), 404, 403: this partial file is no use
+        Err(e) if will_not_change(&e) => Ok(None),
+        Err(e) => Err(sdk_err(e)),
+    }
 }
 
 /// The download itself, into `<dest>.s3part` and renamed onto `dest` once whole. With
@@ -322,12 +316,26 @@ async fn download_to(
     // connection that died without a word (the laptop slept, the Wi-Fi changed) would otherwise
     // hold the download, and its turn, for as long as the system takes to notice
     let resumed = match resume_etag {
-        Some(tag) => match race(resume_from(client, bucket, key, &part_path, tag), cancel).await {
-            Raced::Got(r) => r,
-            Raced::Stopped => return Ok(Outcome::Cancelled),
-            // the fresh request below tells whether the server is there at all
-            Raced::Stalled => None,
-        },
+        // a few tries with a pause between: starting over would throw away what is already here
+        // (gigabytes, maybe) because of one dropped request
+        Some(tag) => {
+            let mut tries = 0u32;
+            loop {
+                let why = match race(resume_from(client, bucket, key, &part_path, tag), cancel).await {
+                    Raced::Got(Ok(r)) => break r,
+                    Raced::Got(Err(e)) => e,
+                    Raced::Stopped => return Ok(Outcome::Cancelled),
+                    Raced::Stalled => STALLED.to_string(),
+                };
+                tries += 1;
+                if tries > 3 {
+                    return Err(format!("Couldn't pick the download up where it stopped (what is already downloaded is kept; try again later).\n\n{why}"));
+                }
+                if race_unlimited(tokio::time::sleep(resume_delay(tries)), cancel).await.is_none() {
+                    return Ok(Outcome::Cancelled);
+                }
+            }
+        }
         None => None,
     };
     let (mut file, mut got, mut out, total, etag) = match resumed {
@@ -740,12 +748,15 @@ async fn spawn_transfer(
     // notification action) must not start two transfers under one id, of which Pause and Cancel
     // would reach only one
     let cancel = Arc::new(AtomicBool::new(false));
+    // Pause registers with Cancel: pressed while the connection is still opening, it isn't lost
+    let pause = Arc::new(AtomicBool::new(false));
     {
         let mut running = state.cancels.lock().await;
         if running.contains_key(&id) {
             return Err(format!("This {} is already running.", if matches!(kind, Kind::Upload) { "upload" } else { "download" }));
         }
         running.insert(id.clone(), cancel.clone());
+        PAUSES.lock().unwrap().insert(id.clone(), pause.clone());
     }
     // S3 goes the way it always did; other kinds of connection read and write through their backend
     let opened = async {
@@ -761,11 +772,10 @@ async fn spawn_transfer(
         Ok(c) => c,
         Err(e) => {
             state.cancels.lock().await.remove(&id);
+            PAUSES.lock().unwrap().remove(&id);
             return Err(e);
         }
     };
-    let pause = Arc::new(AtomicBool::new(false));
-    PAUSES.lock().unwrap().insert(id.clone(), pause.clone());
     let slots = state.transfer_slots(&profile_id).await;
     emit(&app, &id, "queued", 0, 0, None);
     let dir = match kind {
@@ -955,6 +965,14 @@ async fn spawn_transfer(
                                     _ => r,
                                 }
                             }
+                        };
+                        // a file saved again while it was read (a database, a VM disk, a log): what
+                        // arrived may mix old and new bytes, so it isn't reported as done
+                        let r = match r {
+                            Ok(Outcome::Done) if now.is_some() && multipart::stamp(&path).await.ok() != now => {
+                                Err("The file changed while it was being uploaded, so the copy on the server may be a mix of old and new. Upload it again once it stays unchanged.".to_string())
+                            }
+                            r => r,
                         };
                         if let Ok(Outcome::Done) = r {
                             done_bytes = tokio::fs::metadata(&path).await.map(|m| m.len()).unwrap_or(0);
@@ -1303,6 +1321,10 @@ pub async fn cancel_transfer(app: AppHandle, state: State<'_, AppState>, id: Str
     {
         let cancels = state.cancels.lock().await;
         if let Some(flag) = cancels.get(&id) {
+            // Cancel after Pause (still winding down) is a cancel: nothing is kept for later
+            if let Some(p) = PAUSES.lock().unwrap().get(&id) {
+                p.store(false, Ordering::Relaxed);
+            }
             flag.store(true, Ordering::Relaxed);
             return Ok(());
         }
@@ -1586,6 +1608,59 @@ mod tests {
             assert_eq!(reqs.len(), 1);
             assert!(reqs[0].contains("range: bytes=70000-"), "{}", reqs[0]);
             assert!(reqs[0].contains("if-match: \"v1\""), "{}", reqs[0]);
+            let _ = std::fs::remove_dir_all(dir);
+        });
+    }
+
+    /// A busy server (503) when a download picks up again: it asks again for the rest, and never
+    /// throws away the partial file to start over from the first byte.
+    #[test]
+    fn a_busy_server_on_resume_never_restarts_the_download() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        tokio::runtime::Runtime::new().unwrap().block_on(async {
+            let data: Vec<u8> = (0..120_000u32).map(|i| (i % 241) as u8).collect();
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let endpoint = format!("http://{}", listener.local_addr().unwrap());
+            let served = data.clone();
+            let requests = Arc::new(Mutex::new(Vec::<String>::new()));
+            let seen = requests.clone();
+            tokio::spawn(async move {
+                for n in 0.. {
+                    let (mut sock, _) = listener.accept().await.unwrap();
+                    let mut buf = vec![0u8; 8192];
+                    let len = sock.read(&mut buf).await.unwrap();
+                    let req = String::from_utf8_lossy(&buf[..len]).to_lowercase();
+                    seen.lock().unwrap().push(req.clone());
+                    // busy for the first several asks (more than the SDK's own retries)
+                    if n < 4 {
+                        let _ = sock.write_all(b"HTTP/1.1 503 Slow Down\r\ncontent-length: 0\r\nconnection: close\r\n\r\n").await;
+                        let _ = sock.shutdown().await;
+                        continue;
+                    }
+                    let total = served.len();
+                    let from: usize = req.split("range: bytes=").nth(1).map_or(0, |r| r.split('-').next().unwrap().trim().parse().unwrap());
+                    let head = format!(
+                        "HTTP/1.1 206 Partial Content\r\ncontent-length: {}\r\ncontent-range: bytes {from}-{}/{total}\r\netag: \"v1\"\r\nconnection: close\r\n\r\n",
+                        total - from,
+                        total - 1
+                    );
+                    sock.write_all(head.as_bytes()).await.unwrap();
+                    sock.write_all(&served[from..]).await.unwrap();
+                    let _ = sock.shutdown().await;
+                }
+            });
+            let p = Profile { id: "t".into(), name: "t".into(), provider: "custom".into(), endpoint, region: "us-east-1".into(), access_key_id: "k".into(), path_style: true, ..Default::default() };
+            let client = build_client(&p, "s");
+            let dir = std::env::temp_dir().join(format!("kybl-busy-{}", uuid::Uuid::new_v4()));
+            std::fs::create_dir_all(&dir).unwrap();
+            let dest = dir.join("file.bin");
+            std::fs::write(dest::part_path(&dest), &data[..50_000]).unwrap();
+            let mut dl = Dl::default();
+            let r = download_to(&client, "b", "file.bin", &dest, Some("\"v1\""), true, &AtomicBool::new(false), &|_, _| {}, None, &mut dl).await;
+            assert!(matches!(r, Ok(Outcome::Done)), "download failed: {:?}", r.err());
+            assert_eq!(std::fs::read(&dest).unwrap(), data);
+            let reqs = requests.lock().unwrap();
+            assert!(reqs.iter().all(|r| r.contains("range: bytes=50000-")), "every ask continues the partial file: {reqs:?}");
             let _ = std::fs::remove_dir_all(dir);
         });
     }

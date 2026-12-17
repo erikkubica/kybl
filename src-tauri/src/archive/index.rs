@@ -60,7 +60,10 @@ pub fn safe_key(raw: &str, is_dir: bool) -> Option<String> {
 }
 
 pub(super) fn safe_key_for(raw: &str, is_dir: bool, windows: bool) -> Option<String> {
-    if raw.contains('\0') {
+    // control characters (a line break, ESC) and the ones that reorder or hide text
+    // (`invoice\u{202E}fdp.exe` shows as "invoiceexe.pdf") make a name that isn't what it looks
+    // like: such an entry is left out and counted, as an unsafe one
+    if raw.chars().any(|c| c.is_control() || matches!(c, '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')) {
         return None;
     }
     let s = raw.replace('\\', "/");

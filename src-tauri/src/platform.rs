@@ -10,6 +10,8 @@
 
 #[cfg(target_os = "android")]
 pub(crate) mod android;
+/// Files and images from the system clipboard for ⌘V in a pane.
+pub(crate) mod clip_in;
 /// "Open with": the apps for a type, and opening an item with one (desktop).
 pub(crate) mod apps;
 /// Dragging items out of Kybl into another app (desktop).

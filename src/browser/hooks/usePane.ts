@@ -435,9 +435,13 @@ function usePaneCore(env: PaneEnv) {
   /** Delete from Quick Look: it stays open on the next item once this one is gone (or closes). */
   const deleteFromQuick = useCallback(
     (list: Entry[]) => {
-      if (list.length === 1 && !quickGroup) quickNext.current = entries.findIndex((e) => e.key === list[0].key);
-      else setQuick(null);
-      opsRef.current.askDelete(list);
+      // only once the delete is confirmed: Cancel leaves Quick Look as it was
+      const single = list.length === 1 && !quickGroup;
+      const at = single ? entries.findIndex((e) => e.key === list[0].key) : -1;
+      opsRef.current.askDelete(list, () => {
+        if (single) quickNext.current = at;
+        else setQuick(null);
+      });
     },
     [entries, quickGroup],
   );

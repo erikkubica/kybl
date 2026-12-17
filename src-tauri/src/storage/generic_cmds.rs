@@ -104,6 +104,10 @@ pub async fn search_objects<R: Runtime>(
     let flag = Arc::new(AtomicBool::new(false));
     if let Some(id) = &op_id {
         state.cancels.lock().await.insert(id.clone(), flag.clone());
+        // a Stop pressed before this id was registered (while the connection opened)
+        if crate::transfer::queue::take_early_cancel(&id) {
+            flag.store(true, Ordering::Relaxed);
+        }
     }
     let r = search_scan(s, bucket, prefix, m, 300_000, 500, &flag, |scanned, found| {
         if let Some(id) = &op_id {
@@ -214,6 +218,10 @@ pub async fn folder_size<R: Runtime>(
 ) -> Result<FolderSize, String> {
     let flag = Arc::new(AtomicBool::new(false));
     state.cancels.lock().await.insert(op_id.clone(), flag.clone());
+    // a Stop pressed before this id was registered (while the connection opened)
+    if crate::transfer::queue::take_early_cancel(&op_id) {
+        flag.store(true, Ordering::Relaxed);
+    }
     let mut last = Instant::now() - Duration::from_secs(1);
     let r = size_scan(s, bucket, prefix, &flag, |bytes, objects| {
         if last.elapsed() >= Duration::from_millis(200) {
@@ -298,6 +306,10 @@ pub async fn delete_objects<R: Runtime>(
     let op = op_id.unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
     let flag = Arc::new(AtomicBool::new(false));
     state.cancels.lock().await.insert(op.clone(), flag.clone());
+    // a Stop pressed before this id was registered (while the connection opened)
+    if crate::transfer::queue::take_early_cancel(&op) {
+        flag.store(true, Ordering::Relaxed);
+    }
     let _job = Job::start();
     let r = delete_with(app, s, bucket, &keys, &prefixes, Some(&op), &flag).await;
     state.cancels.lock().await.remove(&op);
@@ -344,6 +356,10 @@ pub async fn move_many<R: Runtime>(
 ) -> Result<OpResult, String> {
     let flag = Arc::new(AtomicBool::new(false));
     state.cancels.lock().await.insert(op_id.clone(), flag.clone());
+    // a Stop pressed before this id was registered (while the connection opened)
+    if crate::transfer::queue::take_early_cancel(&op_id) {
+        flag.store(true, Ordering::Relaxed);
+    }
     let _job = Job::start();
     let r = move_with(app, s, bucket, dest_bucket.as_deref(), &items, delete_source, Some(&op_id), &flag).await;
     state.cancels.lock().await.remove(&op_id);
@@ -536,7 +552,8 @@ pub async fn existing_keys(s: &dyn Storage, bucket: &str, keys: Vec<String>, pre
     use std::collections::{HashMap, HashSet};
     let local = s.caps().local_paths;
     // object stores keep names exact; any other backend may treat `A.txt` and `a.txt` as one file,
-    // so a listing match ignores case and Unicode form (a false match only asks one more question)
+    // so a listing match ignores case and Unicode form; a match only that way is asked about by
+    // name (the server decides), since on a case-sensitive server `a.txt` beside `A.txt` is free
     let fold_names = s.caps().folders != FolderMode::Prefix;
     let fold = move |k: &str| -> String { if fold_names { k.nfc().collect::<String>().to_lowercase() } else { k.to_string() } };
     let parent = |k: &str| -> String {
@@ -549,22 +566,28 @@ pub async fn existing_keys(s: &dyn Storage, bucket: &str, keys: Vec<String>, pre
     }
     // the folders worth one listing: everything in each, as full keys (folders end with `/`)
     // (names, whether that is the whole folder)
-    let listed: HashMap<String, Option<(HashSet<String>, bool)>> = futures_util::stream::iter(per_dir.into_iter().filter(|(_, n)| worth_listing(*n, local)).map(|(dir, _)| async move {
+    // (names folded, names as listed, whether that is the whole folder)
+    let listed: HashMap<String, Option<(HashSet<String>, HashSet<String>, bool)>> = futures_util::stream::iter(per_dir.into_iter().filter(|(_, n)| worth_listing(*n, local)).map(|(dir, _)| async move {
         let mut names = HashSet::new();
+        let mut exact = HashSet::new();
         let mut token = None;
         for page_no in 1.. {
             match s.list(bucket, &dir, token).await {
                 Ok(page) => {
                     names.extend(page.folders.iter().map(|k| fold(k)));
-                    names.extend(page.objects.into_iter().map(|e| fold(&e.key)));
+                    names.extend(page.objects.iter().map(|e| fold(&e.key)));
+                    if fold_names {
+                        exact.extend(page.folders.iter().cloned());
+                        exact.extend(page.objects.into_iter().map(|e| e.key));
+                    }
                     token = page.next_token;
                     if token.is_none() {
                         // a one-page folder that is over the cap is not vouched for as a whole
                         let whole = names.len() < LIST_NAMES_MAX;
-                        return (dir, Some((names, whole)));
+                        return (dir, Some((names, exact, whole)));
                     }
                     if page_no >= LIST_PAGES || names.len() >= LIST_NAMES_MAX {
-                        return (dir, Some((names, false)));
+                        return (dir, Some((names, exact, false)));
                     }
                 }
                 // can't list it: those names are checked one by one instead
@@ -580,11 +603,13 @@ pub async fn existing_keys(s: &dyn Storage, bucket: &str, keys: Vec<String>, pre
         let known = listed.get(&parent(&k)).and_then(Option::as_ref);
         async move {
             let probe = if dir && !k.ends_with('/') { format!("{k}/") } else { k.clone() };
-            if let Some((names, whole)) = known {
+            if let Some((names, exact, whole)) = known {
                 // a folder can be listed as a file-like entry on some stores (a link): either counts
                 let there = names.contains(&fold(&probe)) || names.contains(&fold(probe.trim_end_matches('/')));
-                // not seen in a part of the folder only: ask about this name itself
-                if there || *whole {
+                let same = !fold_names || exact.contains(&probe) || exact.contains(probe.trim_end_matches('/'));
+                // there as spelled, or not there at all in the whole folder: settled; seen only
+                // in another case or form, or not seen in part of a folder: ask about the name
+                if (there && same) || (!there && *whole) {
                     return Ok(there.then_some(k));
                 }
             }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kybl Features · Every screen, menu and flow</title>
-<meta name="description" content="A tour of Kybl in 41 screenshots: split panes, a terminal with Claude Code, connections and tunnels, Quick Look, batch rename, compare, Copy / Move, Mirror, folder sync, workspaces and recipes, every settings page and the phone app.">
+<meta name="description" content="A tour of Kybl in 43 screenshots: split panes, a terminal with Claude Code, AI agents with access you control, connections and tunnels, Quick Look, batch rename, compare, Copy / Move, Mirror, folder sync, workspaces and recipes, every settings page and the phone app.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#d9381f">
 <meta name="color-scheme" content="light dark">
@@ -43,7 +43,7 @@
 <main class="g-main">
   <div class="g-intro">
     <p class="label">Features</p>
-    <h1>Every screen of Kybl, in 41 pictures.</h1>
+    <h1>Every screen of Kybl, in 43 pictures.</h1>
     <p class="body">Real screens from the app, light or dark like your system. Click one to see it full size, or read <a href="/manual/">the manual</a> for how each part works.</p>
   </div>
   <nav class="g-chips" aria-label="Sections">
@@ -53,6 +53,7 @@
       <a href="#files">Work with files</a>
       <a href="#move">Move data</a>
       <a href="#workspaces">Workspaces</a>
+      <a href="#agents">AI agents</a>
       <a href="#settings">Settings</a>
       <a href="#phone">Phone</a>
   </nav>
@@ -288,6 +289,27 @@
           <picture><source srcset="/assets/shots/workspace-settings-dark.webp" media="(prefers-color-scheme: dark)"><img src="/assets/shots/workspace-settings.webp" width="1800" height="1125" alt="Workspace settings. Name, colour, and the recipe it saves: its splits, folders and terminal start commands." loading="lazy" decoding="async"></picture>
         </button>
         <figcaption><h3>Workspace settings</h3><p>Name, colour, and the recipe it saves: its splits, folders and terminal start commands.</p><a class="g-more" href="/manual/#workspace-settings">How it works</a></figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="g-sec" id="agents" aria-labelledby="h-agents">
+    <div class="g-head">
+      <p class="label">AI agents</p>
+      <h2 id="h-agents">Your agent works with your files, you keep the keys.</h2>
+      <p class="body">Claude Code, Codex, Claude Desktop, Cursor and scripts go through Kybl, which checks what you allowed and asks before anything is lost.</p>
+    </div>
+    <div class="g-grid">
+      <figure class="g-card" id="shot-settings-ai-agents">
+        <button class="g-open" type="button" aria-label="Enlarge: AI agents settings">
+          <picture><source srcset="/assets/shots/settings-ai-agents-dark.webp" media="(prefers-color-scheme: dark)"><img src="/assets/shots/settings-ai-agents.webp" width="1800" height="1350" alt="AI agents settings. Off, read, write or full for every connection, a few set differently with a filter to find the rest, and Claude Code, Codex, Claude Desktop and Cursor connected in one click." loading="lazy" decoding="async"></picture>
+        </button>
+        <figcaption><h3>AI agents settings</h3><p>Off, read, write or full for every connection, a few set differently with a filter to find the rest, and Claude Code, Codex, Claude Desktop and Cursor connected in one click.</p><a class="g-more" href="/manual/#ai-agents">How it works</a></figcaption>
+      </figure>
+      <figure class="g-card" id="shot-agent-ask">
+        <button class="g-open" type="button" aria-label="Enlarge: Asked before deleting">
+          <picture><source srcset="/assets/shots/agent-ask-dark.webp" media="(prefers-color-scheme: dark)"><img src="/assets/shots/agent-ask.webp" width="960" height="705" alt="Asked before deleting. An agent wants to delete files: Kybl lists them, and nothing goes until you allow it. With no answer, it is declined by itself." loading="lazy" decoding="async"></picture>
+        </button>
+        <figcaption><h3>Asked before deleting</h3><p>An agent wants to delete files: Kybl lists them, and nothing goes until you allow it. With no answer, it is declined by itself.</p><a class="g-more" href="/manual/#agents-ask">How it works</a></figcaption>
       </figure>
     </div>
   </section>

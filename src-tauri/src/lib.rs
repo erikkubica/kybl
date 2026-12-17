@@ -1,4 +1,7 @@
 mod transfer;
+// AI agents: the control socket, the `kybl` command and its MCP mode
+#[cfg(desktop)]
+mod agent;
 mod files;
 mod app;
 mod actions;
@@ -48,6 +51,15 @@ use tauri::WindowEvent;
 /// Passed by the login item: start in the menu bar without opening the window.
 #[cfg(desktop)]
 const HIDDEN_ARG: &str = "--hidden";
+
+/// The `kybl` command line: this binary run with a command word (`kybl ls ...`) talks to the
+/// running app instead of starting it. `None` when the arguments are the app's own.
+pub fn cli_main() -> Option<i32> {
+    #[cfg(desktop)]
+    return agent::cli::main_if_cli();
+    #[cfg(mobile)]
+    return None;
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -150,6 +162,8 @@ pub fn run() {
                 mount::setup(&handle);
                 // copies left by "Edit" in an earlier run
                 files::edit::setup(&handle);
+                // AI agents: the control socket (answers "turned off" until the user allows them)
+                agent::setup(&handle);
             }
             #[cfg(mobile)]
             {
@@ -209,6 +223,7 @@ pub fn run() {
             platform::open_local,
             platform::run_elevated,
             platform::copy_file_to_clipboard,
+            platform::clip_in::clipboard_contents,
             platform::reveal_local,
             platform::apps::apps_for,
             platform::apps::open_with,
@@ -315,6 +330,24 @@ pub fn run() {
             app::updater::update_settings,
             app::updater::update_install,
             app::updater::update_restart,
+            #[cfg(desktop)]
+            agent::agent_settings,
+            #[cfg(desktop)]
+            agent::agent_settings_save,
+            #[cfg(desktop)]
+            agent::agent_activity,
+            #[cfg(desktop)]
+            agent::agent_activity_clear,
+            #[cfg(desktop)]
+            agent::agent_pending,
+            #[cfg(desktop)]
+            agent::agent_approval_answer,
+            #[cfg(desktop)]
+            agent::agent_integrations,
+            #[cfg(desktop)]
+            agent::agent_integration_set,
+            #[cfg(desktop)]
+            agent::agent_launcher_install,
             #[cfg(desktop)]
             app::prefs::get_app_prefs,
             #[cfg(desktop)]
@@ -423,6 +456,8 @@ pub fn run() {
                 api.prevent_exit();
                 app::quit::request(_app);
             }
+            // the agent socket file goes with the app (a crash leaves it; the next start replaces it)
+            RunEvent::Exit => agent::shutdown(),
             _ => {}
         }
     });

@@ -40,6 +40,7 @@ import {
   cdLine,
   quoteAs,
   terminalQuoting,
+  terminalRemoteShell,
   type Quoting,
   terminalIdle,
   terminalRemoteBase,
@@ -174,6 +175,9 @@ export function useTerminalPanes(initial: Layout) {
       await new Promise((r) => setTimeout(r, 120));
     }
     if (stale()) return;
+    // a server's shell that doesn't read POSIX quoting (cmd.exe, PowerShell) is never typed into
+    const remoteShell = local ? null : terminalRemoteShell(t.sid);
+    if (!local && !remoteShell) return note(t.sid, "not following: this server's shell isn't one Kybl can type paths into");
     const q: Quoting | null = local ? terminalQuoting(t.sid) : "posix";
     if (!q) return;
     if (local) {
@@ -443,7 +447,10 @@ export function useTerminalPanes(initial: Layout) {
     } else {
       const base = terminalRemoteBase(t.sid);
       if (base == null) return;
-      quoted = items.map((e) => remotePath(base, e.key));
+      const shell = terminalRemoteShell(t.sid);
+      if (!shell) return host.current?.toast("info", "This server's shell isn’t one Kybl can type paths into safely.");
+      // csh and tcsh expand `!` even inside single quotes: such a name is left out there
+      quoted = items.map((e) => remotePath(base, e.key)).map((p) => (p != null && shell === "csh" && p.includes("!") ? null : p));
     }
     // names with control characters would act as keys (or end the bracketed paste): left out
     const paths = quoted.filter((p): p is string => p != null);

@@ -207,6 +207,10 @@ export const api = {
   runElevated: (path: string) => invoke<void>("run_elevated", { path }),
   /** puts a local file on the clipboard as a file (pastes into chats, mail, Finder); macOS */
   copyFileToClipboard: (path: string) => invoke<void>("copy_file_to_clipboard", { path }),
+  /** The system clipboard for ⌘V in a pane: its change counter, and with `read` the files on it
+   *  (copied in Finder or Explorer) or an image saved as `name` in the temporary folder. */
+  clipboardContents: (read: boolean, name?: string) =>
+    invoke<{ change: number | null; files: string[]; image: string | null }>("clipboard_contents", { read, name }),
   /**
    * Starts the system's drag of items out of the window (desktop/dragOut.ts), from where the
    * pointer is; fails when nothing can go or the button is already up. Promised items (macOS)

@@ -34,6 +34,7 @@ import { useMounts } from "../mount/useMounts";
 import { onTrustSaved } from "../connections/components/ConnFix";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { UpdateBanner } from "../updates/UpdateBanner";
+import { AgentApproval } from "../agent/AgentApproval";
 import { useSyncOverall } from "../sync/sync";
 import { useUpdates } from "../updates/updates";
 import { THIS_MAC } from "../browser/types";
@@ -255,6 +256,7 @@ export function AppShell() {
       />
       {migrations.element}
       {palette.element}
+      <AgentApproval reloadIfShowing={reloadIfShowing} />
       {!settingsOpen && <UpdateBanner st={updates} />}
     </div>
   );

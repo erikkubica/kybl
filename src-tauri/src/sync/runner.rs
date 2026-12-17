@@ -470,12 +470,12 @@ impl Engine<'_> {
                 let mut keep = Vec::new();
                 // a few at a time: a folder of thousands shouldn't wait on one answer after another
                 for chunk in items.chunks(8) {
-                    let answers = futures_util::future::join_all(chunk.iter().map(|(_, key)| self.remote.stat(&self.root, key))).await;
-                    for ((rel, key), st) in chunk.iter().zip(answers) {
+                    let answers = futures_util::future::join_all(chunk.iter().map(|(_, key)| self.spelled(key))).await;
+                    for ((rel, _), st) in chunk.iter().zip(answers) {
                         match st {
                             // already gone
                             Ok(None) => gone.push(rel.clone()),
-                            Ok(Some(e)) if base.get(rel).is_some_and(|b| b.remote_matches(&remote::remote_meta(&e, md5))) => keep.push((rel.clone(), key.clone())),
+                            Ok(Some((key, e))) if base.get(rel).is_some_and(|b| b.remote_matches(&remote::remote_meta(&e, md5))) => keep.push((rel.clone(), key)),
                             Ok(Some(_)) => {}
                             Err(e) => errors.push(format!("{rel}: {}", e.message)),
                         }
@@ -544,6 +544,25 @@ impl Engine<'_> {
         gone
     }
 
+    /// The file at `key` as the other side spells it, with its details. A run that didn't list the
+    /// other side only knows the name in its usual (NFC) form, but a file uploaded from a Mac
+    /// may be stored under the decomposed (NFD) spelling: that one is asked about too, so a delete
+    /// reaches the real file instead of reporting a name that never existed as "already gone".
+    async fn spelled(&self, key: &str) -> Result<Option<(String, crate::storage::Entry)>, crate::storage::StorageError> {
+        use unicode_normalization::UnicodeNormalization;
+        if let Some(e) = self.remote.stat(&self.root, key).await? {
+            return Ok(Some((key.to_string(), e)));
+        }
+        if key.is_ascii() {
+            return Ok(None);
+        }
+        let nfd: String = key.nfd().collect();
+        if nfd == key {
+            return Ok(None);
+        }
+        Ok(self.remote.stat(&self.root, &nfd).await?.map(|e| (nfd, e)))
+    }
+
     /// Moves local files to the Trash, each only if it is still what the base says (an edit made
     /// meanwhile wins). Answers the paths that are gone.
     async fn delete_local(&self, items: Vec<(String, PathBuf)>, base: &HashMap<String, BaseEntry>, errors: &mut Vec<String>) -> Vec<String> {
@@ -564,7 +583,9 @@ impl Engine<'_> {
                 }
                 let same = match (std::fs::metadata(&p), b) {
                     (Ok(m), Some(b)) => b.local_matches(&local_meta(&m)),
-                    (Err(_), _) => true, // already gone
+                    (Err(e), _) if e.kind() == std::io::ErrorKind::NotFound => true, // already gone
+                    // can't tell (no permission, a disk error): left alone, never counted as deleted
+                    (Err(_), _) => false,
                     (Ok(_), None) => false,
                 };
                 if same {
@@ -695,7 +716,17 @@ impl Engine<'_> {
         let mut notices = Vec::new();
         let (uploaded, _, _) = self.run_jobs(jobs, total, &mut errors, &mut notices).await;
         errors.extend(notices.into_iter().map(|(rel, why)| format!("{rel}: {why}")));
-        let dels: Vec<(String, String)> = p.delete_remote.iter().map(|rel| (rel.clone(), self.push_key(rel, &local, rs))).collect();
+        let mut dels: Vec<(String, String)> = p.delete_remote.iter().map(|rel| (rel.clone(), self.push_key(rel, &local, rs))).collect();
+        // not listed this run: a non-ASCII name may be stored in another Unicode form there
+        if remote.is_none() {
+            for (rel, key) in dels.iter_mut().filter(|(_, k)| !k.is_ascii()) {
+                match self.spelled(key).await {
+                    Ok(Some((real, _))) => *key = real,
+                    Ok(None) => {}
+                    Err(e) => errors.push(format!("{rel}: {}", e.message)),
+                }
+            }
+        }
         let deleted = self.delete_remote(&dels, None, &mut errors).await;
         self.db.drop_base_many(&self.id, &deleted)?;
         self.finish(confirmed_used)?;
@@ -723,7 +754,9 @@ impl Engine<'_> {
         self.fill_md5(&mut local, &remote, &base).await?;
         let guard = self.guard()?;
         let confirmed_used = !guard.confirmed.is_empty();
-        let p = plan::plan_download(&local.files, &base, &remote.files, &plan::DownloadPlanOpts { mirror_deletes: self.mirror_deletes, guard });
+        let root = self.local_root.clone();
+        let case_insensitive = tokio::task::spawn_blocking(move || local::case_insensitive(&root)).await.map_err(|e| e.to_string())?;
+        let p = plan::plan_download(&local.files, &base, &remote.files, &plan::DownloadPlanOpts { mirror_deletes: self.mirror_deletes, guard, case_insensitive });
         let now = now_ms();
         self.db.put_base_many(&self.id, &p.adopt, now)?;
         self.db.drop_base_many(&self.id, &p.forget)?;
@@ -807,6 +840,7 @@ impl Engine<'_> {
         let mut base = self.load_base(&gi)?;
         let mut local = self.scan_local(&gi, &base, if full { None } else { dirty }).await?;
         let (mut remote, next_cursor) = self.twoway_remote(&gi, &base, full).await?;
+        let listed_at = std::time::Instant::now();
         // a pull a folder here blocked is tried again each run until it works, also when this
         // run didn't list the other side: a change feed names the file only once (B4-5)
         let listed = matches!(next_cursor, Some(NextCursor::Full { .. }));
@@ -1020,7 +1054,10 @@ impl Engine<'_> {
                     self.db.put_tombstone(&self.id, p, Side::Remote, b, now)?;
                 }
             }
-            let gone = self.delete_remote(&del_remote, (!listed).then_some(&base), &mut errors).await;
+            // a listing is trusted for a minute; after long transfers each file is checked again,
+            // so a change another device made meanwhile is never deleted
+            let fresh = listed && listed_at.elapsed() < Duration::from_secs(60);
+            let gone = self.delete_remote(&del_remote, (!fresh).then_some(&base), &mut errors).await;
             let failed: Vec<(String, Side)> = del_remote.iter().filter(|(p, _)| !gone.contains(p)).map(|(p, _)| (p.clone(), Side::Remote)).collect();
             // a file changed there since the plan is kept, without an error
             left_alone |= !failed.is_empty();

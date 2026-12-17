@@ -87,9 +87,16 @@
   --git-c: var(--warn);
   background: none;
 }
+/* ignored by git: a hint, not "unavailable" (hover says why); full strength once picked */
 .row.git-ignored > *,
 .card.git-ignored > * {
-  opacity: 0.5;
+  opacity: 0.68;
+}
+.row.git-ignored.selected > *,
+.card.git-ignored.selected > *,
+.row.git-ignored:hover > *,
+.card.git-ignored:hover > * {
+  opacity: 1;
 }
 .card .git-mark {
   margin-left: 4px;

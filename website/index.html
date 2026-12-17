@@ -205,6 +205,7 @@
         <a href="/features/">Features</a>
         <a href="/manual/">Manual</a>
         <a href="#servers">SSH</a>
+        <a href="#agents">AI agents</a>
         <a href="#sync">Sync</a>
         <a href="#kybl-storage">Kybl Storage</a>
         <a class="btn btn-sm btn-ghost" href="https://app.kybl.app/" title="Kybl Storage: sign in, or go to your dashboard if you already are">Sign in</a>
@@ -333,7 +334,7 @@
         <a class="tour-shot" href="/features/#shot-mixed"><picture><source srcset="assets/shots/mixed-dark.webp" media="(prefers-color-scheme: dark)"><img src="assets/shots/mixed.webp" width="1800" height="1125" loading="lazy" alt="Three panes: a photo grid, a compact list grouped by kind and a small grid."></picture></a>
         <div class="tour-copy">
           <h3>See every screen.</h3>
-          <p>41 screenshots of panes, menus, dialogs, every settings page and the phone app, and a manual for each of them.</p>
+          <p>43 screenshots of panes, menus, dialogs, every settings page and the phone app, and a manual for each of them.</p>
           <p class="tour-links"><a class="btn btn-iron" href="/features/">Feature gallery</a> <a class="btn btn-line" href="/manual/">Read the manual</a></p>
         </div>
       </div>
@@ -426,7 +427,38 @@ Updating 3f2a91c..8be04d7
     </div>
   </section>
 
-  <section id="sync" class="sec">
+  <section id="agents" class="sec">
+    <div class="wrap gut split">
+      <div class="split-copy">
+        <p class="label">AI agents</p>
+        <h2>Let Claude Code use your storage, never your&nbsp;keys.</h2>
+        <p class="body">Turn on AI agents in Settings and connect Claude Code, Codex, Claude Desktop or Cursor in one click. They list, read, upload and share through Kybl, and Kybl checks every request against what you allowed.</p>
+        <ul class="ticks">
+          <li>Off, read, write or full, for every connection or each one on its own</li>
+          <li>Before anything is deleted or replaced, Kybl asks you and shows what goes</li>
+          <li>Keys and passwords stay in Kybl's vault; agents only ever get the results</li>
+          <li>Every change is logged in Settings, and transfers show up in Kybl's list</li>
+          <li>A <code>kybl</code> command for scripts too, and an MCP server for other apps</li>
+        </ul>
+      </div>
+      <div class="mock mock-agent" aria-hidden="true">
+        <div class="sx-pane sx-term">
+          <div class="sx-head"><i class="sx-tic">&gt;_</i><b>Claude Code</b><span>~/Projects/site</span></div>
+          <pre><span class="p">⏺</span> Bash(kybl upload ./dist Production:site/)
+  ⎿ 214 files, 18.4 MB uploaded
+<span class="p">⏺</span> Bash(kybl rm Production:site/old-assets/)
+  ⎿ <span class="w">waiting for your answer in Kybl…</span></pre>
+        </div>
+        <div class="ag-ask">
+          <div class="ag-ask-head"><span class="ag-ask-ic">!</span><div><b>Claude Code wants to delete a folder</b><span>Production:site/old-assets/ (37 files inside)</span></div></div>
+          <p>This can't be undone.</p>
+          <div class="ag-ask-btns"><span class="ag-no">Decline</span><span class="ag-yes">Delete</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="sync" class="sec sec-surface">
     <div class="wrap gut split split-rev">
       <div class="shot-wrap">
       <div class="shot">
@@ -465,7 +497,7 @@ Updating 3f2a91c..8be04d7
     </div>
   </section>
 
-  <section id="status" class="sec sec-surface">
+  <section id="status" class="sec">
     <div class="wrap gut">
       <div class="sec-head center">
         <p class="label">Sync status</p>
@@ -510,7 +542,7 @@ Updating 3f2a91c..8be04d7
     </div>
   </section>
 
-  <section id="kybl-storage" class="sec">
+  <section id="kybl-storage" class="sec sec-surface">
     <div class="wrap gut split">
       <div class="split-copy">
         <p class="label">Kybl Storage</p>
@@ -555,7 +587,7 @@ Updating 3f2a91c..8be04d7
     </div>
   </section>
 
-  <section id="faq" class="sec sec-surface">
+  <section id="faq" class="sec">
     <div class="wrap gut faq-wrap">
       <div class="sec-head">
         <p class="label">Questions</p>
@@ -570,12 +602,13 @@ Updating 3f2a91c..8be04d7
         <details><summary>Where are my passwords and keys stored?</summary><p>In an encrypted vault on your device, with its key in the operating system keychain: the macOS Keychain, Windows Credential Manager or a Secret Service such as GNOME Keyring on Linux (the Android Keystore on phones). Never in a settings file, and Kybl talks to your storage and servers directly.</p></details>
         <details><summary>What is Kybl Storage?</summary><p>S3 storage run by Kybl for people without a bucket of their own. Sign in with your email, approve the app in the browser and it connects itself, with no access keys to copy. The free plan has 10&nbsp;GB, stored in the EU, and your dashboard can make access keys for any other S3 tool.</p></details>
         <details><summary>Are my files on Kybl Storage encrypted?</summary><p>Yes, at rest. Every file is encrypted with its bucket&#x27;s own key (AES-256) before it is written to disk, so the storage provider, its staff and its backups only ever see ciphertext. It is not end-to-end: Kybl&#x27;s servers encrypt files as they pass through, so for data only you should read, encrypt it before uploading.</p></details>
+        <details><summary>Can AI agents like Claude Code use Kybl?</summary><p>Yes, once you turn it on in Settings → AI agents. Claude Code and Codex get a Kybl skill, Claude Desktop and Cursor get an MCP server, and anything else can run the <code>kybl</code> command. They never see your keys: they ask the running app, which checks what you allowed on each connection (off, read, write or full), asks you before anything is deleted or replaced, and logs every change.</p></details>
         <details><summary>Does Kybl handle very large files and folders?</summary><p>Yes. Large files go up in parts on S3 and cloud drives, uploads resume after a restart on S3, cloud drives, SFTP and FTP, folders with hundreds of thousands of items load page by page, and search looks through every subfolder, or inside files on your computer and SSH or SFTP servers.</p></details>
       </div>
     </div>
   </section>
 
-  <section id="download" class="sec">
+  <section id="download" class="sec sec-surface">
     <div class="wrap gut">
       <div class="sec-head center">
         <p class="label">Download</p>
@@ -655,6 +688,7 @@ Updating 3f2a91c..8be04d7
       <a href="/features/">Features</a>
       <a href="/manual/">Manual</a>
       <a href="#servers">SSH</a>
+      <a href="#agents">AI agents</a>
       <a href="#sync">Sync</a>
       <a href="#kybl-storage">Kybl Storage</a>
       <a href="#faq">FAQ</a>

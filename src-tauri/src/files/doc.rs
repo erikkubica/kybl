@@ -68,6 +68,10 @@ pub(crate) enum Precondition {
     },
     /// Overwrite whatever is there (the user picked "Overwrite" after a conflict).
     Any,
+    /// Overwrite whatever is there, as long as something is: an edit session's automatic upload.
+    /// A file renamed, moved or deleted meanwhile is a conflict, never recreated under its old
+    /// name (the edit would land beside the renamed file, which stays as it was).
+    Exists,
 }
 
 /// How a provider can make a write conditional. Today it comes from the connection's provider;
@@ -161,6 +165,8 @@ fn unchanged(etag: Option<&str>, size: u64, modified: Option<i64>, version: Opti
 fn check(expect: &Precondition, now: Option<&DocMeta>) -> Result<(), String> {
     match (expect, now) {
         (Precondition::Any, _) => Ok(()),
+        (Precondition::Exists, Some(_)) => Ok(()),
+        (Precondition::Exists, None) => Err(conflict(None)),
         (Precondition::Absent { .. }, None) => Ok(()),
         (Precondition::Absent { .. }, Some(now)) => Err(conflict(Some(now))),
         (Precondition::Match { .. }, None) => Err(conflict(None)),
@@ -674,6 +680,8 @@ mod tests {
         assert_eq!(check(&opened, Some(&now)), Ok(()));
         assert_eq!(check(&Precondition::Any, Some(&now)), Ok(()));
         assert_eq!(check(&Precondition::Any, None), Ok(()));
+        assert_eq!(check(&Precondition::Exists, Some(&now)), Ok(()));
+        assert!(check(&Precondition::Exists, None).is_err(), "gone (renamed, moved, deleted): a conflict");
         assert_eq!(check(&Precondition::Absent { headers_from: None }, None), Ok(()));
 
         let e = check(&Precondition::Absent { headers_from: None }, Some(&now)).unwrap_err();

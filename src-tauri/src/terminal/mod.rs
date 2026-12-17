@@ -217,6 +217,10 @@ pub struct TermInfo {
     /// how the shell on this computer wants paths typed: "posix", "powershell", "cmd" or "wsl"
     /// (None on a server, where `remote_base` says)
     quoting: Option<&'static str>,
+    /// on a server: "posix" or "csh" when its login shell reads paths quoted the POSIX way (csh
+    /// apart from `!`); None when it is something else (cmd.exe, PowerShell) or didn't say, and
+    /// then nothing is ever typed into it for the user (a name like `x&calc&y` would run)
+    remote_shell: Option<&'static str>,
 }
 
 /// The shells a terminal on this computer can run, the default first (Windows; none elsewhere,
@@ -252,6 +256,7 @@ pub async fn terminal_open<R: Runtime>(
     let (exit_tx, exit_rx) = oneshot::channel();
     let mut remote_base = None;
     let mut quoting = None;
+    let mut remote_shell = None;
 
     let task = if profile_id == LOCAL_ID {
         let (task, q) = open_local(&app, &state, &bucket, &prefix, shell.as_deref(), cols, rows, cmd_rx, out_tx, exit_tx).await?;
@@ -267,6 +272,12 @@ pub async fn terminal_open<R: Runtime>(
         let base = backend.shell_dir("")?;
         let dir = backend.shell_dir(&prefix)?;
         let cd = remote_cd(&backend, &dir).await;
+        // asked once per server (cached by the backend): the answer remote_cd just used
+        remote_shell = match tokio::time::timeout(Duration::from_secs(10), backend.login_shell()).await {
+            Ok(Ok(crate::storage::sftp::command::Shell::Posix)) => Some("posix"),
+            Ok(Ok(crate::storage::sftp::command::Shell::Csh)) => Some("csh"),
+            _ => None,
+        };
         let (handle, ch) = backend.open_shell(cols as u32, rows as u32, Some(&lang())).await?;
         remote_base = Some(base);
         tokio::spawn(run_ssh(handle, ch, cd, cmd_rx, out_tx, exit_tx)).abort_handle()
@@ -291,7 +302,7 @@ pub async fn terminal_open<R: Runtime>(
         }
         close(id);
     });
-    Ok(TermInfo { id, remote_base, quoting })
+    Ok(TermInfo { id, remote_base, quoting, remote_shell })
 }
 
 /// A shell on this computer in the pane's folder: the account's login shell (Unix), or shell
@@ -329,12 +340,12 @@ async fn open_local<R: Runtime>(
             login_shell(),
             vec![std::ffi::OsStr::new("-l")],
             "posix",
-            [("TERM", "xterm-256color".to_string()), ("COLORTERM", "truecolor".to_string()), ("LANG", lang()), ("TERM_PROGRAM", "Kybl".to_string())],
+            [("TERM", "xterm-256color".to_string()), ("COLORTERM", "truecolor".to_string()), ("LANG", lang()), ("TERM_PROGRAM", "Kybl".to_string()), ("KYBL_CLI", crate::agent::launcher_for_terminals().unwrap_or_default())],
         );
         #[cfg(windows)]
         let (program, args, quoting, env) = {
             let Some(sh) = pty::pick_shell(shell) else { return Err("No shell was found on this computer (PowerShell or Command Prompt).".into()) };
-            (sh.program, sh.args.into_iter().map(std::ffi::OsStr::new).collect::<Vec<_>>(), sh.quoting, [("TERM", "xterm-256color".to_string()), ("COLORTERM", "truecolor".to_string()), ("TERM_PROGRAM", "Kybl".to_string())])
+            (sh.program, sh.args.into_iter().map(std::ffi::OsStr::new).collect::<Vec<_>>(), sh.quoting, [("TERM", "xterm-256color".to_string()), ("COLORTERM", "truecolor".to_string()), ("TERM_PROGRAM", "Kybl".to_string()), ("KYBL_CLI", crate::agent::launcher_for_terminals().unwrap_or_default())])
         };
         // Command Prompt can't start in a network folder (it falls back to C:\Windows): home instead
         #[cfg(windows)]

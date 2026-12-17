@@ -295,7 +295,9 @@ export function PromptDialog({
   }, []);
   useEffect(() => {
     input.current?.focus();
-    const dot = selectAll ? -1 : initial.lastIndexOf(".");
+    // the name without its extension; "backup.tar.gz" keeps ".tar.gz" as one
+    const tar = /\.tar\.[a-z0-9]{1,4}$/i.exec(initial);
+    const dot = selectAll ? -1 : tar && tar.index > 0 ? tar.index : initial.lastIndexOf(".");
     input.current?.setSelectionRange(0, dot > 0 ? dot : initial.length);
   }, [initial, selectAll]);
   const refuse = (why: string) => {

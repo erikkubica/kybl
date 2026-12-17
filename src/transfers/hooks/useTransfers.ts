@@ -294,6 +294,11 @@ function listenOnce() {
  * Picks up transfers that were already going when this page loaded. On Android they keep
  * running after the app is swiped away, and opening Kybl again loads a fresh page.
  */
+/** Transfers an AI agent started through Kybl: the list picks them up from the app. */
+export function adoptAgentTransfers() {
+  adoptRunning();
+}
+
 function adoptRunning() {
   api
     .activeTransfers()

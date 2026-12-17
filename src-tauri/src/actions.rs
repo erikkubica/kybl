@@ -562,6 +562,11 @@ fn evaluation_problem(t: &str) -> Option<String> {
         if (has("printf") || has("print")) && has("-v") {
             return Some(code_why("`printf -v`, which takes its variable name as code"));
         }
+        // zsh: `print -P` expands prompt sequences (and `$(…)` with promptsubst set), `print -z`
+        // puts its text on the command line to be run
+        if has("print") && words.iter().any(|w| w.starts_with('-') && !w.starts_with("--") && w.contains(['P', 'z'])) {
+            return Some(code_why("zsh's `print -P` or `print -z`, which run text as code"));
+        }
         if (has("[") || has("[[") || has("test")) && (has("-v") || has("-R")) {
             return Some(code_why("a `-v` or `-R` test, which takes its variable name as code"));
         }
@@ -913,7 +918,9 @@ pub fn expand(template: &str, items: &[Item], dir: &str, windows: bool) -> Vec<S
                 "path" => Some(arg(&it.path)),
                 "name" => Some(arg(name)),
                 "stem" => Some(arg(stem)),
-                "ext" => Some(quote(ext)),
+                // an extension never starts with `-`; one that does (`a.--upload-pack=x`) would
+                // read as an option where `{ext}` stands as a word of its own
+                "ext" => Some(quote(ext.trim_start_matches('-'))),
                 _ => common(w),
             })
         })
@@ -1591,6 +1598,8 @@ mod tests {
             ("echo a list=({name})", index, vec!["/bin/zsh"]),
             ("v={name}; alias a=$v\na", subst, vec!["/bin/sh"]),
             ("v={name}; functions[1]=$v; 1", subst, vec!["/bin/zsh"]),
+            ("setopt promptsubst; print -P -- {name}", subst, vec!["/bin/zsh"]),
+            ("setopt promptsubst; print -rP -- {name}", subst, vec!["/bin/zsh"]),
         ];
         for (t, name, shells) in cases {
             assert!(check_template(t).is_err(), "{t}");
