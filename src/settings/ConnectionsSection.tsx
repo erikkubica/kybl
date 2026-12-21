@@ -1,8 +1,9 @@
 /**
- * Settings › Connections: every saved connection, filed under its group, so it shows at a glance
+ * The connection manager (the Connections page, and Settings › Connections): every saved connection, filed under its group, so it shows at a glance
  * which are in a group and which aren't. A picker shows one group (with the groups inside it) or
  * only those still to file, a filter narrows it (name, address or group), a group's header folds
- * it shut, and several picked at once move to a group in one go.
+ * it shut, and several picked at once move to a group in one go. With `onOpen` it opens them too:
+ * a double click or the row's Open, and from the filter ↑ ↓ and ↵, so typing a name and ↵ connects.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Profile } from "../core/types";
@@ -35,6 +36,11 @@ export function ConnectionsSection({
   onNewProfile,
   onImportProfiles,
   onGroupMenu,
+  onOpen,
+  onMenu,
+  onGroupHeadMenu,
+  activeId,
+  bare,
 }: {
   profiles: Profile[];
   onEditProfile: (p: Profile) => void;
@@ -42,6 +48,16 @@ export function ConnectionsSection({
   onImportProfiles?: () => void;
   /** "Move to group" for these connections, as a menu at x, y (the sidebar's own) */
   onGroupMenu?: (ps: Profile[], x: number, y: number) => void;
+  /** opens a connection in the pane in use (the page closes itself) */
+  onOpen?: (p: Profile) => void;
+  /** a connection's own menu (the sidebar's), at x, y */
+  onMenu?: (p: Profile, x: number, y: number) => void;
+  /** a group's own menu (rename, delete, make a project of it), at x, y */
+  onGroupHeadMenu?: (path: string, x: number, y: number) => void;
+  /** the connection the pane in use shows */
+  activeId?: string | null;
+  /** on its own page: no heading, the filter has the keyboard */
+  bare?: boolean;
 }) {
   const [query, setQuery] = useState("");
   // what the picker shows: everything, only what has no group, or one group with those inside it
@@ -120,6 +136,24 @@ export function ConnectionsSection({
       return next;
     });
   const pickedList = profiles.filter((p) => picked.has(p.id));
+  // the row ↑ ↓ are on (from the filter): the first one found until they move
+  const [cursor, setCursor] = useState(0);
+  useEffect(() => setCursor(0), [query, scope]);
+  const at = onOpen ? flat[Math.min(cursor, flat.length - 1)] : undefined;
+  const listRef = useRef<HTMLDivElement>(null);
+  const onFilterKey = (e: React.KeyboardEvent) => {
+    if (!onOpen) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const next = Math.max(0, Math.min(flat.length - 1, Math.min(cursor, flat.length - 1) + (e.key === "ArrowDown" ? 1 : -1)));
+      setCursor(next);
+      const id = flat[next]?.id;
+      if (id) listRef.current?.querySelector(`[data-conn="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && at) {
+      e.preventDefault();
+      onOpen(at);
+    }
+  };
   const menuAt = (ps: Profile[], el: HTMLElement) => {
     const r = el.getBoundingClientRect();
     onGroupMenu?.(ps, r.left, r.bottom + 4);
@@ -127,12 +161,12 @@ export function ConnectionsSection({
 
   return (
     <>
-      <h3 className="set-title">Connections</h3>
+      {!bare && <h3 className="set-title">Connections</h3>}
       {profiles.length > 0 && (
         <div className="conn-tools">
           <label className="conn-filter">
             <Icon name="search" size={14} />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Filter by name, address or group" aria-label="Filter connections" spellCheck={false} />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onFilterKey} autoFocus={bare} placeholder={onOpen ? "Find a connection: name, address or group, then ↵" : "Filter by name, address or group"} aria-label="Filter connections" spellCheck={false} />
             {query && (
               <button type="button" className="icon-btn" aria-label="Clear filter" onClick={() => setQuery("")}>
                 <Icon name="x" size={12} />
@@ -173,7 +207,7 @@ export function ConnectionsSection({
           </button>
         </div>
       )}
-      <div className="set-card">
+      <div className="set-card" ref={listRef}>
         {profiles.length === 0 && (
           <div className="conn-empty">
             <b>No connections yet</b>
@@ -192,7 +226,17 @@ export function ConnectionsSection({
           const shut = folded.has(group) && !q;
           return (
             <section key={group || "\u0000"} className={`conn-section${shut ? " shut" : ""}`}>
-              <div className={`conn-group-head${group ? "" : " loose"}`}>
+              <div
+                className={`conn-group-head${group ? "" : " loose"}`}
+                onContextMenu={
+                  group && onGroupHeadMenu
+                    ? (e) => {
+                        e.preventDefault();
+                        onGroupHeadMenu(group, e.clientX, e.clientY);
+                      }
+                    : undefined
+                }
+              >
                 {onGroupMenu && (
                   <input
                     type="checkbox"
@@ -213,7 +257,19 @@ export function ConnectionsSection({
                 </button>
               </div>
               {!shut && items.map((p) => (
-                <div key={p.id} className={`conn-row${picked.has(p.id) ? " picked" : ""}`}>
+                <div
+                  key={p.id}
+                  data-conn={p.id}
+                  className={`conn-row${picked.has(p.id) ? " picked" : ""}${at?.id === p.id ? " at" : ""}${onOpen ? " opens" : ""}`}
+                  onDoubleClick={onOpen && ((e) => !(e.target as HTMLElement).closest("button, input") && onOpen(p))}
+                  onContextMenu={
+                    onMenu &&
+                    ((e) => {
+                      e.preventDefault();
+                      onMenu(p, e.clientX, e.clientY);
+                    })
+                  }
+                >
                   {onGroupMenu && (
                     <input
                       type="checkbox"
@@ -225,7 +281,11 @@ export function ConnectionsSection({
                   )}
                   <ProviderBadge provider={p.provider} large />
                   <div className="set-label">
-                    {p.name}
+                    <span className="conn-name">
+                      {p.name}
+                      {p.pinned && <Icon name="pin" size={11} />}
+                      {activeId === p.id && <em>on screen</em>}
+                    </span>
                     <small className="selectable">{whereOf(p)}</small>
                   </div>
                   {onGroupMenu && (
@@ -240,9 +300,28 @@ export function ConnectionsSection({
                       <Icon name="chevron-down" size={12} />
                     </button>
                   )}
+                  {onOpen && (
+                    <button className="btn btn-sm btn-primary" onClick={() => onOpen(p)} title="Open in the pane in use (or double-click the row)">
+                      Open
+                    </button>
+                  )}
                   <button className="btn btn-sm" onClick={() => onEditProfile(p)}>
                     Edit
                   </button>
+                  {onMenu && (
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      title="More"
+                      aria-label={`More for ${p.name}`}
+                      onClick={(e) => {
+                        const r = e.currentTarget.getBoundingClientRect();
+                        onMenu(p, r.left, r.bottom + 4);
+                      }}
+                    >
+                      <Icon name="more" size={15} />
+                    </button>
+                  )}
                 </div>
               ))}
             </section>

@@ -5,7 +5,7 @@ import type { DualContext } from "../components/dualActions";
 import type { Entry, Profile } from "../../core/types";
 import type { RefObject } from "react";
 import type { PaneView, PaneId } from "../../browser/types";
-import { dropPlace } from "../lib/recipes";
+import { dropPlace } from "../lib/layouts";
 import { useFileDrag } from "./useFileDrag";
 import { oneLayout, newId, nextName, type Workspace, type WorkspaceStore } from "../lib/workspaces";
 import { useConnections } from "./useConnections";
@@ -49,7 +49,7 @@ export function useFileDragHost(s: UseFileDragHostDeps) {
     toast: s.toast,
     wsDest,
     switchWorkspace: s.switchWorkspace,
-    newWorkspaceAt: (loc) => s.addWorkspace({ ...oneLayout({ loc, view: s.DEFAULT_VIEW }), id: newId(), name: nextName(s.ws.list), color: null, start: "restore", recipe: null }, undefined, false),
+    newWorkspaceAt: (loc) => s.addWorkspace({ ...oneLayout({ loc, view: s.DEFAULT_VIEW }), id: newId(), name: nextName(s.ws.list), color: null, start: "restore", home: null, project: s.ws.list.find((w) => w.id === s.ws.active)?.project ?? null }, undefined, false),
     // dropped on a terminal: their paths, typed in
     terminal: { target: s.term.dropTarget, drop: (pane, from, items) => void s.term.drop(pane, from, items) },
   });

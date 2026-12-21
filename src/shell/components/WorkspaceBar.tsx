@@ -24,7 +24,8 @@ import { NotificationBell } from "./NotificationBell";
 import { WindowControls } from "./WindowControls";
 import { ProviderBadge } from "../../sidebar/Sidebar";
 
-export type WorkspaceTab = { id: string; name: string; color: string | null; panes: number };
+/** `project`: the name of the project it is in (said in its tooltip) */
+export type WorkspaceTab = { id: string; name: string; color: string | null; panes: number; project?: string };
 
 export type PaneSwitcher = {
   /** `provider`: the connection's badge; a terminal gets its own icon, an empty pane none */
@@ -36,14 +37,17 @@ export type PaneSwitcher = {
 };
 
 export type WorkspaceBarProps = {
+  /** the tabs of the project on screen (all of them when there are no projects) */
   tabs: WorkspaceTab[];
+  /** the project whose tabs these are, once there are projects: its name before the tabs, a menu to show another */
+  project?: { name: string; color: string | null; none: boolean; onMenu: (anchor: DOMRect) => void };
   activeId: string;
   /** the tab being renamed in place */
   editingId: string | null;
   /** the tab whose settings are open (its cog stays lit) */
   settingsId: string | null;
   onPick: (id: string) => void;
-  /** "+" (`anchor`: the button, for a menu of recipes under it) */
+  /** "+" (`anchor`: the button, for a menu with the closed workspaces under it) */
   onNew: (anchor?: DOMRect) => void;
   onEdit: (id: string) => void;
   /** a rename ended: the new name, or null when it was cancelled */
@@ -329,6 +333,19 @@ export function WorkspaceBar(p: WorkspaceBarProps) {
 
   return (
     <div className={`ws-bar ${squash ? "squashed" : ""}`} ref={bar} data-tauri-drag-region>
+      {p.project && (
+        <button
+          type="button"
+          className={`ws-project ${p.project.none ? "none" : ""}`}
+          style={colorValue(p.project.color) ? ({ "--ws": colorValue(p.project.color) } as CSSProperties) : undefined}
+          onClick={(e) => p.project!.onMenu(e.currentTarget.getBoundingClientRect())}
+          title={p.project.none ? "Showing the workspaces in no project. Click to show a project." : `Showing the project ${p.project.name}. Click to show another.`}
+        >
+          <span className="ws-project-dot" />
+          <span className="ws-project-name">{p.project.name}</span>
+          <Icon name="chevron-down" size={11} />
+        </button>
+      )}
       <div className={`ws-tabs ${fade.l ? "fade-l" : ""} ${fade.r ? "fade-r" : ""}`} ref={scroller} onScroll={look} data-tauri-drag-region>
         <div className={`ws-track ${dragging ? "dragging" : ""}`} ref={track} role="tablist" aria-label="Workspaces" data-tauri-drag-region>
           {p.tabs.map((t, i) => {
@@ -345,7 +362,7 @@ export function WorkspaceBar(p: WorkspaceBarProps) {
                 tabIndex={on ? 0 : -1}
                 className={`ws-tab ${on ? "on" : ""} ${p.settingsId === t.id ? "set-open" : ""} ${dragging && drag.current?.id === t.id ? "lifted" : ""} ${dropCls}`}
                 style={color ? ({ "--ws": color } as CSSProperties) : undefined}
-                title={p.editingId === t.id ? undefined : `${t.name}${t.panes > 1 ? ` · ${t.panes} panes` : ""}`}
+                title={p.editingId === t.id ? undefined : `${t.project ? `${t.project} › ` : ""}${t.name}${t.panes > 1 ? ` · ${t.panes} panes` : ""}`}
                 // the list keeps the keyboard: a click on a tab doesn't take it
                 onMouseDown={(e) => p.editingId !== t.id && e.preventDefault()}
                 onPointerDown={(e) => press(e, i, t.id)}

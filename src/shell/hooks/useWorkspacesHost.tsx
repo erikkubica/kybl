@@ -4,15 +4,17 @@ import type { Toast } from "../../ui/components/Dialogs";
 import type { Late } from "../lib/late";
 import type { Profile } from "../../core/types";
 import type { Pane } from "../../browser/hooks/usePane";
+import { captureLayout, isBlank } from "../lib/layouts";
 import { useRef, useState, useEffect, type RefObject, type Dispatch, type SetStateAction } from "react";
 import { type PaneId, type Loc, type PaneView, LOCAL_PROFILE, THIS_MAC, PANE_IDS } from "../../browser/types";
 import { type HistorySnap } from "../../browser/hooks/useHistory";
 import { type Listing, sameLoc } from "../../browser/hooks/useListing";
-import { type PaneSnap, type Layout, type WorkspaceStore, saveWorkspaces, type Workspace, oneLayout, newId, nextName, copyLayout, copyName, reorder, paneCount } from "../lib/workspaces";
+import { type PaneSnap, type Layout, type WorkspaceStore, saveWorkspaces, type Workspace, oneLayout, newId, nextName, copyLayout, copyName, reorder } from "../lib/workspaces";
 import { leaves, type SyncLink, type PaneNode } from "../lib/paneLayout";
 import { useConnections } from "./useConnections";
 import { useDialogs } from "./useDialogs";
-import { useWorkspaceRecipes } from "./useWorkspaceRecipes";
+import { useSavedWorkspaces } from "./useSavedWorkspaces";
+import { useProjects } from "./useProjects";
 import { useTerminalPanes } from "../../terminal/hooks/useTerminalPanes";
 
 export interface UseWorkspacesHostDeps {
@@ -32,7 +34,8 @@ export interface UseWorkspacesHostDeps {
   opened: RefObject<Set<PaneId>>;
   paneRoom: () => { w: number; h: number; } | null;
   profiles: Profile[];
-  rec: ReturnType<typeof useWorkspaceRecipes>;
+  rec: ReturnType<typeof useSavedWorkspaces>;
+  proj: ReturnType<typeof useProjects>;
   recent: (PaneId)[];
   setActiveId: (id: PaneId) => void;
   setLinks: Dispatch<SetStateAction<SyncLink[]>>;
@@ -185,6 +188,17 @@ export function useWorkspacesHost(h: UseWorkspacesHostDeps) {
     }
   });
 
+  // The tabs show one project at a time: the project of the workspace on screen (or the ones in no
+  // project). Stepping, jumping, reordering and "close others" stay among those; another project
+  // comes up by showing one of its workspaces (activateProject).
+  const projectIds = new Set(h.proj.projects.map((p) => p.id));
+  const scopeOf = (w: Pick<Workspace, "project"> | undefined) => (w?.project && projectIds.has(w.project) ? w.project : null);
+  const scope = scopeOf(h.wsNow);
+  const scoped = h.ws.list.filter((w) => scopeOf(w) === scope);
+  /** the workspace last on screen in each project ("" for none): where a click on the project goes back to */
+  const lastIn = useRef(new Map<string, string>());
+  lastIn.current.set(scope ?? "", h.ws.active);
+
   const DEFAULT_VIEW: PaneView = { view: "list", sort: null, hidden: null, compact: null, tile: null };
   /**
    * Points the slots at a workspace's panes (`fallback`: where a pane without a place of its own
@@ -222,11 +236,11 @@ export function useWorkspacesHost(h: UseWorkspacesHostDeps) {
     } else {
       p.showConnection(null);
       p.history.load(null, null);
-      // (a recipe's pane whose connection is gone stays empty, with a note)
+      // (a kept workspace's pane whose connection is gone stays empty, with a note)
       if (!empty) void h.connectIn(id, THIS_MAC);
     }
   };
-  /** `empty`: panes that stay empty (a recipe's, whose connection is gone) */
+  /** `empty`: panes that stay empty (a kept workspace's, whose connection is gone) */
   const applyLayout = (l: Layout, wsId: string, fallback: Loc | null, focus = true, empty?: Set<PaneId>) => {
     const nextIds = leaves(l.tree);
     const hist = histories.current.get(wsId) ?? {};
@@ -273,33 +287,42 @@ export function useWorkspacesHost(h: UseWorkspacesHostDeps) {
     h.setWs((cur) => {
       const list = withLive(cur, now).list;
       const at = after ? list.findIndex((x) => x.id === after) + 1 : list.length;
-      return { list: [...list.slice(0, at), w, ...list.slice(at)], active: w.id };
+      return { ...cur, list: [...list.slice(0, at), w, ...list.slice(at)], active: w.id };
     });
     applyLayout(w, w.id, h.active.here, focus, empty);
   };
   /** "+": one empty pane, which asks what to show (PaneLauncher); its name ready to type over. */
-  const newWorkspace = () => {
-    const w: Workspace = { ...oneLayout(null), id: newId(), name: nextName(h.ws.list), color: null, start: "restore", recipe: null };
+  const newWorkspace = (inProject?: string | null) => {
+    // in the project on screen, unless one is named (null: in none); also a menu's and a command's
+    // callback, so anything else means the project on screen too
+    const project = typeof inProject === "string" ? inProject : inProject === null ? null : scope;
+    const w: Workspace = { ...oneLayout(null), id: newId(), name: nextName([...h.ws.list, ...h.ws.closed]), color: null, start: "restore", home: null, project };
     addWorkspace(w, undefined, false, new Set(leaves(w.tree)));
     setWsEditing(w.id);
   };
   const duplicateWorkspace = (id: string) => {
     const src = h.ws.list.find((w) => w.id === id);
     if (!src) return;
-    // a copy of its own: not tied to the source's recipe (updating it there would overwrite the source's)
-    const w: Workspace = { ...src, ...copyLayout(layoutOf(id)), id: newId(), name: copyName(h.ws.list, src.name), recipe: null, start: "restore" };
+    // a copy of its own, its starting layout included
+    const w: Workspace = { ...src, ...copyLayout(layoutOf(id)), id: newId(), name: copyName([...h.ws.list, ...h.ws.closed], src.name) };
     addWorkspace(w, id);
   };
-  const patchWorkspace = (id: string, patch: Partial<Pick<Workspace, "name" | "color" | "start" | "recipe">>) =>
+  const patchWorkspace = (id: string, patch: Partial<Pick<Workspace, "name" | "color" | "start" | "home">>) =>
     h.setWs((cur) => ({ ...cur, list: cur.list.map((w) => (w.id === id ? { ...w, ...patch } : w)) }));
   const renameWorkspace = (id: string, name: string) => {
     const n = name.trim().slice(0, 80);
-    const before = h.ws.list.find((w) => w.id === id)?.name;
-    if (!n) return;
-    patchWorkspace(id, { name: n });
-    if (before) h.rec.renamed(id, before, n);
+    if (n) patchWorkspace(id, { name: n });
   };
-  /** Shows layout `l` as workspace `id`, in place of what it showed (a reset to its recipe). */
+  /** The lines terminal `pane` of open workspace `id` types each time its shell starts. */
+  const setTermStartup = (id: string, pane: PaneId, lines: string[]) => {
+    const put = <T extends { startup?: string[] }>(t: T): T => {
+      const { startup: _was, ...rest } = t;
+      return (lines.length ? { ...rest, startup: lines } : rest) as T;
+    };
+    if (id === h.ws.active) h.term.setTerms((cur) => (cur[pane] ? { ...cur, [pane]: put(cur[pane]!) } : cur));
+    else h.setWs((cur) => ({ ...cur, list: cur.list.map((w) => (w.id === id && w.panes[pane]?.term ? { ...w, panes: { ...w.panes, [pane]: { ...w.panes[pane]!, term: put(w.panes[pane]!.term!) } } } : w)) }));
+  };
+  /** Shows layout `l` as workspace `id`, in place of what it showed (back to its starting layout). */
   const replaceWorkspace = (id: string, l: Layout, empty: Set<PaneId>) => {
     histories.current.delete(id);
     dropKept((k) => k.startsWith(`${id}\n`));
@@ -312,53 +335,87 @@ export function useWorkspacesHost(h: UseWorkspacesHostDeps) {
       keepListings(h.ws.active);
       h.setWs((cur) => {
         const list = withLive(cur, now).list.map((w) => (w.id === id ? { ...w, ...l } : w));
-        return { list, active: id };
+        return { ...cur, list, active: id };
       });
     }
     applyLayout(l, id, null, true, empty);
   };
-  const moveWorkspace = (from: number, to: number) => h.setWs((cur) => ({ ...cur, list: reorder(cur.list, from, to) }));
+  /** Moves a tab: `from` and `to` count among the tabs shown (the project on screen's). */
+  const moveWorkspace = (from: number, to: number) => {
+    const a = scoped[from];
+    const b = scoped[to];
+    if (a && b && a !== b) h.setWs((cur) => ({ ...cur, list: reorder(cur.list, cur.list.indexOf(a), cur.list.indexOf(b)) }));
+  };
+  /**
+   * Shows project `id` (null: the workspaces in no project): its workspace last on screen, else
+   * its first open one, else its first closed one opened again, else a new empty one in it.
+   */
+  const activateProject = (id: string | null) => {
+    if (id === scope) return;
+    const open = h.ws.list.filter((w) => scopeOf(w) === id);
+    const last = open.find((w) => w.id === lastIn.current.get(id ?? ""));
+    if (open.length) return switchWorkspace((last ?? open[0]).id);
+    const closed = h.ws.closed.find((w) => scopeOf(w) === id);
+    if (closed) return h.rec.openClosed(closed.id);
+    newWorkspace(id);
+  };
   /** The latest of the steps that run after a confirm (by then this render's values are old). */
   const wsLater = useRef({ close: (_id: string) => {}, closeOthers: (_id: string) => {} });
+  /** A workspace as it waits closed: its layout as it was left, without sessions (nothing for one with nothing in it). */
+  const asClosed = (w: Workspace): Workspace | null => {
+    const l = layoutOf(w.id);
+    if (isBlank(l) && !w.home) return null;
+    return { ...w, ...captureLayout(l, (pid) => h.profiles.find((x) => x.id === pid)?.name) };
+  };
+  const termCount = (l: Layout) => leaves(l.tree).filter((p) => l.panes[p]?.term).length;
   wsLater.current.close = (id) => {
     const i = h.ws.list.findIndex((w) => w.id === id);
     const w = h.ws.list[i];
     if (!w || h.ws.list.length < 2) return;
     const was = { ...w, ...layoutOf(id) };
+    const kept = asClosed(w);
     setWsSettings(null);
     histories.current.delete(id);
     dropKept((k) => k.startsWith(`${id}\n`));
+    const closed = (cur: WorkspaceStore) => (kept ? [kept, ...cur.closed.filter((x) => x.id !== id)] : cur.closed);
     if (id === h.ws.active) {
-      const next = h.ws.list[i + 1] ?? h.ws.list[i - 1];
-      h.setWs((cur) => ({ list: cur.list.filter((x) => x.id !== id), active: next.id }));
+      // the next tab of the same project, else whatever is open
+      const si = scoped.findIndex((x) => x.id === id);
+      const next = scoped[si + 1] ?? scoped[si - 1] ?? h.ws.list[i + 1] ?? h.ws.list[i - 1];
+      h.setWs((cur) => ({ list: cur.list.filter((x) => x.id !== id), active: next.id, closed: closed(cur) }));
       applyLayout(next, next.id, null);
-    } else h.setWs((cur) => ({ ...cur, list: cur.list.filter((x) => x.id !== id) }));
+    } else h.setWs((cur) => ({ ...cur, list: cur.list.filter((x) => x.id !== id), closed: closed(cur) }));
     // its shells end now: Undo brings the panes back with fresh terminals, so say so
-    const terms = leaves(was.tree).filter((p) => was.panes[p]?.term).length;
-    const ended = terms ? (terms === 1 ? "; its terminal ended" : `; its ${terms} terminals ended`) : "";
-    h.toast("info", `Closed “${w.name}”${ended}`, {
+    const terms = termCount(was);
+    const ended = terms ? (terms === 1 ? " Its terminal ended." : ` Its ${terms} terminals ended.`) : "";
+    h.toast("info", kept ? `Closed “${w.name}”. It waits under Workspaces in the sidebar.${ended}` : `Closed “${w.name}”.${ended}`, {
       label: "Undo",
       run: () =>
         h.setWs((cur) => {
           if (cur.list.some((x) => x.id === was.id)) return cur;
           const list = [...cur.list];
           list.splice(Math.min(i, list.length), 0, was);
-          return { ...cur, list };
+          return { ...cur, list, closed: cur.closed.filter((x) => x.id !== was.id) };
         }),
     });
   };
   wsLater.current.closeOthers = (id) => {
     // as they are now (the one on screen with its live layout), for Undo
     const was = h.ws.list.map((w) => ({ ...w, ...layoutOf(w.id) }));
-    const gone = was.filter((w) => w.id !== id);
+    // the other tabs of its project: another project's workspaces stay open
+    const mine = scopeOf(h.ws.list.find((w) => w.id === id));
+    const gone = was.filter((w) => w.id !== id && scopeOf(w) === mine);
     if (!gone.length) return;
+    const goneIds = new Set(gone.map((w) => w.id));
+    const kept = h.ws.list.filter((w) => goneIds.has(w.id)).flatMap((w) => asClosed(w) ?? []);
     if (id !== h.ws.active) switchWorkspace(id);
     for (const w of gone) histories.current.delete(w.id);
-    h.setWs((cur) => ({ ...cur, list: cur.list.filter((x) => x.id === id), active: id }));
+    h.setWs((cur) => ({ list: cur.list.filter((x) => !goneIds.has(x.id)), active: id, closed: [...kept, ...cur.closed.filter((x) => !kept.some((k) => k.id === x.id))] }));
     // their shells end now: Undo brings the panes back with fresh terminals, so say so
-    const terms = gone.reduce((n, w) => n + leaves(w.tree).filter((p) => w.panes[p]?.term).length, 0);
-    const ended = terms ? (terms === 1 ? "; a terminal ended" : `; ${terms} terminals ended`) : "";
-    h.toast("info", `Closed ${gone.length === 1 ? `“${gone[0].name}”` : `${gone.length} workspaces`}${ended}`, {
+    const terms = gone.reduce((n, w) => n + termCount(w), 0);
+    const ended = terms ? (terms === 1 ? " A terminal ended." : ` ${terms} terminals ended.`) : "";
+    const waits = kept.length ? (kept.length === 1 && gone.length === 1 ? " It waits under Workspaces in the sidebar." : " They wait under Workspaces in the sidebar.") : "";
+    h.toast("info", `Closed ${gone.length === 1 ? `“${gone[0].name}”` : `${gone.length} workspaces`}.${waits}${ended}`, {
       label: "Undo",
       run: () =>
         h.setWs((cur) => {
@@ -367,71 +424,40 @@ export function useWorkspacesHost(h: UseWorkspacesHostDeps) {
           was.forEach((w, i) => {
             if (!list.some((x) => x.id === w.id)) list.splice(Math.min(i, list.length), 0, w);
           });
-          return { ...cur, list };
+          return { ...cur, list, closed: cur.closed.filter((x) => !list.some((w) => w.id === x.id)) };
         }),
     });
   };
-  /** Closes a workspace, asking first when it holds several panes. Never the last one. */
+  /** Closes a workspace's tab (it waits in the sidebar), asking first only when a program runs in one of its terminals. Never the last one. */
   const closeWorkspace = async (id: string) => {
     const w = h.ws.list.find((x) => x.id === id);
     if (!w || h.ws.list.length < 2) return;
-    const n = paneCount(layoutOf(id));
-    const sids = h.wsSids(id);
-    const terms = sids.filter(Boolean).length;
-    // a program running in one of its terminals asks for itself; otherwise several panes ask once
-    const busy = await h.busyShells(sids);
-    if (busy) {
-      if (!(await h.confirmEndShells(busy, "Close workspace"))) return;
-    } else if (n > 1) {
-      const ok = await h.dialogs.confirm({
-        title: `Close “${w.name}”?`,
-        label: "Close workspace",
-        message: (
-          <p>
-            Its {n} panes and the folders they show close with it{terms ? (terms === 1 ? ", and its terminal ends" : `, and its ${terms} terminals end`) : ""}. No files are
-            touched.
-          </p>
-        ),
-      });
-      if (!ok) return;
-    }
+    const busy = await h.busyShells(h.wsSids(id));
+    if (busy && !(await h.confirmEndShells(busy, "Close workspace"))) return;
     wsLater.current.close(id);
   };
   const closeOtherWorkspaces = async (id: string) => {
-    const others = h.ws.list.filter((x) => x.id !== id);
+    const mine = scopeOf(h.ws.list.find((w) => w.id === id));
+    const others = h.ws.list.filter((x) => x.id !== id && scopeOf(x) === mine);
     if (!others.length) return;
     const busy = await h.busyShells(others.flatMap((x) => h.wsSids(x.id)));
-    if (busy) {
-      if (!(await h.confirmEndShells(busy, others.length === 1 ? "Close workspace" : "Close workspaces"))) return;
-    } else if (others.some((x) => paneCount(layoutOf(x.id)) > 1)) {
-      const ok = await h.dialogs.confirm({
-        title: others.length === 1 ? `Close “${others[0].name}”?` : `Close ${others.length} other workspaces?`,
-        label: others.length === 1 ? "Close workspace" : "Close workspaces",
-        message: (
-          <p>
-            {others.length <= 3 ? `${others.map((x) => `“${x.name}”`).join(", ")} and the folders they show close.` : "They close with the folders they show."} Only “
-            {h.ws.list.find((x) => x.id === id)?.name}” stays. No files are touched.
-          </p>
-        ),
-      });
-      if (!ok) return;
-    }
+    if (busy && !(await h.confirmEndShells(busy, others.length === 1 ? "Close workspace" : "Close workspaces"))) return;
     wsLater.current.closeOthers(id);
   };
   const stepWorkspace = (d: number) => {
-    const n = h.ws.list.length;
+    const n = scoped.length;
     if (n < 2) return false;
-    const i = h.ws.list.findIndex((w) => w.id === h.ws.active);
-    switchWorkspace(h.ws.list[(i + d + n) % n].id);
+    const i = scoped.findIndex((w) => w.id === h.ws.active);
+    switchWorkspace(scoped[(i + d + n) % n].id);
   };
   /** ⌥⌘1–8: that workspace; ⌥⌘9: the last, as browsers do with tabs. */
   const jumpWorkspace = (n: number) => {
-    const w = n === 9 ? h.ws.list[h.ws.list.length - 1] : h.ws.list[n - 1];
+    const w = n === 9 ? scoped[scoped.length - 1] : scoped[n - 1];
     if (w) switchWorkspace(w.id);
   };
   const moveActiveWorkspace = (d: number) => {
-    const i = h.ws.list.findIndex((w) => w.id === h.ws.active);
-    if (i + d >= 0 && i + d < h.ws.list.length) moveWorkspace(i, i + d);
+    const i = scoped.findIndex((w) => w.id === h.ws.active);
+    if (i + d >= 0 && i + d < scoped.length) moveWorkspace(i, i + d);
   };
   /** after a menu closes it puts the keyboard back where it was: what opens from it waits a moment */
   const afterMenu = (fn: () => void) => () => window.setTimeout(fn, 40);
@@ -444,9 +470,10 @@ export function useWorkspacesHost(h: UseWorkspacesHostDeps) {
       { type: "item", label: "Rename", icon: "edit", hint: "F2", onClick: afterMenu(() => setWsEditing(id)) },
       { type: "item", label: "Settings…", icon: "settings", onClick: afterMenu(() => openWsSettings(id)) },
       { type: "item", label: "Duplicate", icon: "copy", onClick: () => duplicateWorkspace(id) },
+      h.proj.moveItem(id),
       { type: "sep" },
       { type: "item", label: "Close workspace", icon: "x", disabled: h.ws.list.length < 2, onClick: () => void closeWorkspace(id) },
-      { type: "item", label: "Close other workspaces", disabled: h.ws.list.length < 2, onClick: () => void closeOtherWorkspaces(id) },
+      { type: "item", label: "Close other workspaces", disabled: h.ws.list.filter((w) => scopeOf(w) === scopeOf(h.ws.list.find((x) => x.id === id))).length < 2, onClick: () => void closeOtherWorkspaces(id) },
     ]);
-  return { keptListings, pendingScroll, wsEditing, setWsEditing, wsSettings, setWsSettings, cramped, crampedRef, lastTop, live, layoutOf, DEFAULT_VIEW, switchWorkspace, addWorkspace, newWorkspace, duplicateWorkspace, patchWorkspace, renameWorkspace, replaceWorkspace, moveWorkspace, closeWorkspace, stepWorkspace, jumpWorkspace, moveActiveWorkspace, openWsSettings, workspaceMenu, applyLayout, fillSlot, histories, listScroller, setCramped, snapOf };
+  return { keptListings, pendingScroll, wsEditing, setWsEditing, wsSettings, setWsSettings, cramped, crampedRef, lastTop, live, layoutOf, DEFAULT_VIEW, switchWorkspace, addWorkspace, newWorkspace, duplicateWorkspace, patchWorkspace, renameWorkspace, setTermStartup, replaceWorkspace, moveWorkspace, activateProject, scope, scoped, closeWorkspace, stepWorkspace, jumpWorkspace, moveActiveWorkspace, openWsSettings, workspaceMenu, applyLayout, fillSlot, histories, listScroller, setCramped, snapOf };
 }

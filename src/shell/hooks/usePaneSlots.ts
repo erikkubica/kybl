@@ -29,7 +29,7 @@ import { loadExpanded, useConnections } from "./useConnections";
 import { useDialogs } from "./useDialogs";
 import { useJobs } from "../../jobs/hooks/useJobs";
 import { useMigrationHost } from "./useMigrationHost";
-import { useWorkspaceRecipes } from "./useWorkspaceRecipes";
+import { useSavedWorkspaces } from "./useSavedWorkspaces";
 import { useRecentConnections } from "../../connections/lib/groups";
 import { useSidePeek } from "./useSidePeek";
 import { useTerminalPanes } from "../../terminal/hooks/useTerminalPanes";
@@ -59,7 +59,7 @@ export interface UsePaneSlotsDeps {
   openSettings: (page?: SettingsPageId) => void;
   panesRef: RefObject<Pane[]>;
   profiles: Profile[];
-  rec: ReturnType<typeof useWorkspaceRecipes>;
+  rec: ReturnType<typeof useSavedWorkspaces>;
   recent: (PaneId)[];
   recents: ReturnType<typeof useRecentConnections>;
   reloadIfShowing: (pid: string, b: string) => boolean;
@@ -350,7 +350,7 @@ export function usePaneSlots(s: UsePaneSlotsDeps) {
           }
         }
         const all = [...list, THIS_MAC];
-        // opened from its recipe: a pane whose connection isn't on this device stays empty, and says so
+        // opened from its starting layout: a pane whose connection isn't on this device stays empty, and says so
         const gone = s.startSaved.current ? s.rec.missingAtLaunch(s.wsNow, (pid) => all.some((x) => x.id === pid)) : {};
         for (const id of Object.keys(gone) as PaneId[]) {
           opened.current.add(id);

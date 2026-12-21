@@ -35,7 +35,7 @@ export type EmptyActions = {
   onTrustHostKey: (p: Profile, fp: string, reopen: boolean) => Promise<void>;
   /** "Try again" after connecting failed (a timeout, the VPN was off): connect afresh and open it */
   onRetryConnect: (p: Profile) => Promise<void>;
-  /** a workspace recipe's pane whose connection isn't on this device: its name (it stays empty) */
+  /** a kept workspace's pane whose connection isn't on this device: its name (it stays empty) */
   missing?: string;
   /** what this empty pane can open (PaneLauncher), built when it shows */
   launcher?: () => LaunchItem[];
@@ -51,7 +51,7 @@ export function Welcome({ actions }: { actions: EmptyActions }) {
         <div className="welcome-card welcome-missing">
           <Icon name="alert" size={22} />
           <h2>{actions.missing === "A connection" ? "A connection isn’t on this device" : `“${actions.missing}” isn’t on this device`}</h2>
-          <p>This pane of the workspace recipe opened empty. Add the connection, or open another place from the sidebar.</p>
+          <p>This pane of the workspace opened empty. Add the connection, or open another place from the sidebar.</p>
           <button className="btn btn-sm" onClick={actions.onAddConnection}>
             <Icon name="plus" size={13} /> Add connection
           </button>

@@ -1,5 +1,6 @@
 import type { Settings } from "../../settings/settings";
-import { useWorkspaceRecipes } from "./useWorkspaceRecipes";
+import { useSavedWorkspaces } from "./useSavedWorkspaces";
+import { useProjects } from "./useProjects";
 import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { type WorkspaceStore, loadWorkspaces, writeSlot } from "../lib/workspaces";
 import { loadLayout, loadLinks, leaves, type PaneNode, saveLayout, type SyncLink, saveLinks, allFacing, sameLink, toggleLink } from "../lib/paneLayout";
@@ -12,8 +13,10 @@ export interface UseShellLayoutDeps {
 
 /** The layout on screen: workspaces, the tree of splits, terminal slots, synchronized-browsing links and which pane was active last. */
 export function useShellLayout(h: UseShellLayoutDeps) {
-  // workspace recipes (recipes.ts): layouts saved to reset to or open again, terminals included
-  const rec = useWorkspaceRecipes();
+  // kept workspaces (layouts.ts): the closed ones, starting layouts and terminals' startup commands
+  const rec = useSavedWorkspaces();
+  // projects (projects.ts): what the sidebar files workspaces and places under
+  const proj = useProjects();
   // workspaces (workspaces.ts): named layouts the window switches between. The one on screen lives
   // in the pane slots and the state below; the others are snapshots. The first launch with them
   // makes "Default workspace" of the layout as it was.
@@ -22,7 +25,7 @@ export function useShellLayout(h: UseShellLayoutDeps) {
       const t = loadLayout(h.settings.layout);
       return { tree: t, links: loadLinks(t, h.settings.syncBrowsing), recent: leaves(t) };
     });
-    // the ones set to open from their recipe do (their terminals type their startup commands)
+    // the ones set to open from their starting layout do, and terminals type their startup commands
     const s = rec.atLaunch(loaded);
     const start = s.list.find((w) => w.id === s.active)!;
     // its panes into their slots' keys, where the slots read where to open and how to show it
@@ -30,8 +33,8 @@ export function useShellLayout(h: UseShellLayoutDeps) {
     return s;
   });
   const wsNow = ws.list.find((w) => w.id === ws.active) ?? ws.list[0];
-  /** the workspace on screen at launch opens at its recipe's folders even with "reopen where I was" off */
-  const startSaved = useRef(wsNow.start === "saved" && !!rec.recipeOf(wsNow));
+  /** the workspace on screen at launch opens at its starting layout's folders even with "reopen where I was" off */
+  const startSaved = useRef(wsNow.start === "saved" && !!wsNow.home);
   // the panes on screen as a tree of splits (the workspace's)
   const [tree, setTree] = useState<PaneNode>(() => wsNow.tree);
   const ids = useMemo(() => leaves(tree), [tree]);
@@ -64,5 +67,5 @@ export function useShellLayout(h: UseShellLayoutDeps) {
   const activeId = recent.find((id) => ids.includes(id)) ?? ids[0];
   /** the file pane used last: what the sidebar, the menus and the keyboard act on while a terminal has the keyboard */
   const fileId = recent.find((id) => fileIds.includes(id)) ?? fileIds[0] ?? null;
-  return { rec, ws, setWs, wsNow, startSaved, tree, setTree, ids, dual, term, fileIds, links, setLinks, canLink, facing, liveLinks, isLinked, toggleSync, unlink, recent, setRecent, setActiveId, activeId, fileId };
+  return { rec, proj, ws, setWs, wsNow, startSaved, tree, setTree, ids, dual, term, fileIds, links, setLinks, canLink, facing, liveLinks, isLinked, toggleSync, unlink, recent, setRecent, setActiveId, activeId, fileId };
 }

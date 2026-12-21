@@ -3,6 +3,11 @@
  * ("Client work", "Backups", "Photos"). Each keeps its tree of splits, every pane's place and view
  * choices, its synchronized browsing links and which pane was active.
  *
+ * A workspace is kept until it is deleted: its tab is only the open one. Closing the tab moves it
+ * to `closed` (the sidebar lists those), where it waits as it was left, its terminals' startup
+ * commands included; opening it again starts its terminals anew. A workspace may also keep a
+ * starting layout (`home`) to go back to, or to open from every time.
+ *
  * The window has a fixed set of pane slots (usePane hooks can't come and go), so a workspace isn't
  * a set of live panes: it is a snapshot. The one on screen lives in the slots; switching takes a
  * snapshot of it and points the slots at the other one's places (listings are cached, so that is
@@ -14,7 +19,8 @@
  */
 import { LS, PANE_IDS, paneKeys, type Loc, type PaneId, type PaneView } from "../../browser/types";
 import { leaf, leaves, parseLinks, parseTree, type PaneNode, type SyncLink } from "./paneLayout";
-import { parseTermPlace, type TermPlace } from "../../terminal/api";
+import { parseStartup, parseTermPlace, type TermPlace } from "../../terminal/api";
+import { adoptRecipes, type OldRecipe } from "./layouts";
 
 export const WS_KEY = "s3b.workspaces";
 const KEY = WS_KEY;
@@ -33,9 +39,7 @@ export type PaneSnap = {
   term?: TermPlace;
   /** a file pane opened over a terminal (this session only): Back past its first place brings the terminal back */
   behind?: TermPlace;
-  /** in a recipe (recipes.ts): a terminal's startup commands, one per line */
-  startup?: string[];
-  /** in a recipe: the connection's name when it was saved (said when it is gone) */
+  /** in a closed workspace or a starting layout: the connection's name when it was kept (said when it is gone) */
   conn?: string;
 };
 
@@ -55,13 +59,16 @@ export type Workspace = Layout & {
   name: string;
   /** a dot on its tab (WS_COLORS), or none */
   color: string | null;
-  /** when Kybl opens: where it was left, or ("saved") opened anew from its recipe */
+  /** when it opens (Kybl starting, or from the sidebar): where it was left, or ("saved") anew from its starting layout */
   start: StartMode;
-  /** its recipe (recipes.ts): what "Reset to recipe" brings back */
-  recipe: string | null;
+  /** its starting layout (layouts.ts): what "Back to starting layout" brings back */
+  home: Layout | null;
+  /** the project it belongs to (projects.ts), or none */
+  project: string | null;
 };
 
-export type WorkspaceStore = { list: Workspace[]; active: string };
+/** `list`: the open ones, as tabs; `closed`: the ones waiting in the sidebar. */
+export type WorkspaceStore = { list: Workspace[]; active: string; closed: Workspace[] };
 
 /** The colours a workspace can wear: as strong in the dark as in the light. */
 export const WS_COLORS: { id: string; label: string; value: string }[] = [
@@ -112,7 +119,7 @@ function stripScroll(panes: Layout["panes"]): Layout["panes"] {
   const out: Layout["panes"] = {};
   for (const id of PANE_IDS) {
     const p = panes[id];
-    if (p) out[id] = { loc: p.loc, view: p.view, ...(p.term ? { term: p.term } : {}) };
+    if (p) out[id] = { loc: p.loc, view: p.view, ...(p.term ? { term: p.term } : {}), ...(p.conn ? { conn: p.conn } : {}) };
   }
   return out;
 }
@@ -163,12 +170,13 @@ export function parseLayout(v: unknown): Layout | null {
     const p = rawPanes[id] as Record<string, unknown> | undefined;
     if (p && typeof p === "object") {
       const term = parseTermPlace(p.term);
-      const startup = Array.isArray(p.startup) ? p.startup.filter((l): l is string => typeof l === "string").slice(0, 50) : null;
+      // (recipes kept a terminal's startup commands beside it: they are the terminal's own now)
+      const old = term && !term.startup ? parseStartup(p.startup) : undefined;
+      if (term && old) term.startup = old;
       panes[id] = {
         loc: isLoc(p.loc) && !term ? p.loc : null,
         view: parseView(p.view),
         ...(term ? { term } : {}),
-        ...(term && startup?.length ? { startup } : {}),
         ...(typeof p.conn === "string" && p.conn ? { conn: p.conn.slice(0, 120) } : {}),
       };
     }
@@ -196,13 +204,40 @@ function parseWorkspace(v: unknown): Workspace | null {
     name,
     color: typeof x.color === "string" && WS_COLORS.some((c) => c.id === x.color) ? x.color : null,
     start: x.start === "saved" ? "saved" : "restore",
-    // the folders saved by versions before recipes became its recipe (recipes.ts makes it)
-    recipe: typeof x.recipe === "string" && x.recipe ? x.recipe : parseLayout(x.saved) ? legacyRecipeId(id) : null,
+    home: parseLayout(x.home),
+    project: typeof x.project === "string" && x.project ? x.project : null,
   };
 }
 
-/** The recipe made of a workspace's "Always at these folders" from before recipes. */
-export const legacyRecipeId = (wsId: string) => `r-${wsId}`;
+// ---------------------------------------------------------------- recipes, from before workspaces were kept
+
+const RECIPES_KEY = "s3b.workspaceRecipes";
+
+function parseOldRecipe(v: unknown): OldRecipe | null {
+  const x = v as Record<string, unknown> | null;
+  if (!x || typeof x !== "object" || typeof x.id !== "string" || !x.id) return null;
+  const layout = parseLayout(x.layout);
+  if (!layout) return null;
+  const name = typeof x.name === "string" && x.name.trim() ? x.name.trim().slice(0, 80) : "Workspace";
+  return { id: x.id, name, color: typeof x.color === "string" && WS_COLORS.some((c) => c.id === x.color) ? x.color : null, layout };
+}
+
+/** The recipes of last time; before recipes, each workspace's "Always at these folders" (`saved`) as one. */
+function loadOldRecipes(rawList: unknown[]): OldRecipe[] {
+  try {
+    const raw = LS.get(RECIPES_KEY);
+    if (raw != null) {
+      const v = JSON.parse(raw) as { list?: unknown };
+      return (Array.isArray(v.list) ? v.list : []).map(parseOldRecipe).filter((r): r is OldRecipe => !!r);
+    }
+  } catch {
+    return [];
+  }
+  return (rawList as Record<string, unknown>[]).flatMap((w) => {
+    const layout = w && typeof w.id === "string" ? parseLayout(w.saved) : null;
+    return layout ? [{ id: `r-${w.id}`, name: typeof w.name === "string" ? w.name : "Workspace", color: null, layout }] : [];
+  });
+}
 
 /** What a slot shows now, by its own keys (paneKeys): an old layout's panes, on the first launch with workspaces. */
 export function readSlot(id: PaneId): PaneSnap {
@@ -245,14 +280,21 @@ export function loadWorkspaces(old: () => Omit<Layout, "panes">): WorkspaceStore
     if (raw) {
       const v = JSON.parse(raw) as { list?: unknown; active?: unknown };
       dropOldCompact(v);
-      const list = (Array.isArray(v.list) ? v.list : []).map(parseWorkspace).filter((w): w is Workspace => !!w);
+      const rawList = Array.isArray(v.list) ? v.list : [];
+      let list = rawList.map(parseWorkspace).filter((w): w is Workspace => !!w);
+      let closed = (Array.isArray((v as { closed?: unknown }).closed) ? ((v as { closed: unknown[] }).closed) : []).map(parseWorkspace).filter((w): w is Workspace => !!w);
+      // saved before workspaces were kept: their recipes come along
+      if (!Array.isArray((v as { closed?: unknown }).closed)) {
+        const ids = new Map((rawList as Record<string, unknown>[]).map((w) => [w?.id, typeof w?.recipe === "string" && w.recipe ? w.recipe : parseLayout(w?.saved) ? `r-${String(w?.id)}` : null]));
+        ({ list, closed } = adoptRecipes(list, (id) => (ids.get(id) as string | null | undefined) ?? null, loadOldRecipes(rawList), newId));
+      }
       // the same id twice (a hand-edited file): the later one gets its own
       const seen = new Set<string>();
-      for (const w of list) {
+      for (const w of [...list, ...closed]) {
         if (seen.has(w.id)) w.id = newId();
         seen.add(w.id);
       }
-      if (list.length) return { list, active: list.some((w) => w.id === v.active) ? (v.active as string) : list[0].id };
+      if (list.length) return { list, closed, active: list.some((w) => w.id === v.active) ? (v.active as string) : list[0].id };
     }
   } catch {
     /* unreadable: start over from the old layout below */
@@ -260,8 +302,8 @@ export function loadWorkspaces(old: () => Omit<Layout, "panes">): WorkspaceStore
   const l = old();
   const panes: Layout["panes"] = {};
   for (const id of leaves(l.tree)) panes[id] = readSlot(id);
-  const w: Workspace = { ...l, panes, id: newId(), name: DEFAULT_NAME, color: null, start: "restore", recipe: null };
-  return { list: [w], active: w.id };
+  const w: Workspace = { ...l, panes, id: newId(), name: DEFAULT_NAME, color: null, start: "restore", home: null, project: null };
+  return { list: [w], closed: [], active: w.id };
 }
 
 /**
@@ -280,5 +322,6 @@ function dropOldCompact(v: { list?: unknown }) {
 const COMPACT_V2 = "kybl.compactDefault";
 
 export function saveWorkspaces(s: WorkspaceStore) {
-  LS.set(KEY, JSON.stringify({ active: s.active, list: s.list.map((w) => ({ ...w, panes: stripScroll(w.panes) })) }));
+  const keep = (w: Workspace) => ({ ...w, panes: stripScroll(w.panes) });
+  LS.set(KEY, JSON.stringify({ active: s.active, list: s.list.map(keep), closed: s.closed.map(keep) }));
 }

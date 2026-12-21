@@ -13,7 +13,7 @@ import { useEffect, type RefObject, type Dispatch, type SetStateAction } from "r
 import { inBackground } from "../lib/notifications";
 import { useConnections } from "./useConnections";
 import { useDialogs } from "./useDialogs";
-import { useWorkspaceRecipes } from "./useWorkspaceRecipes";
+import { useSavedWorkspaces } from "./useSavedWorkspaces";
 import { useRecentConnections } from "../../connections/lib/groups";
 import { useTerminalPanes } from "../../terminal/hooks/useTerminalPanes";
 import { useTransfers } from "../../transfers/hooks/useTransfers";
@@ -37,13 +37,15 @@ export interface UseTerminalHostDeps {
   newWorkspace: () => void;
   okToEndShells: (sids: (string | undefined)[], label: string) => Promise<boolean>;
   paneLater: RefObject<{ close: (_id: PaneId) => boolean; closeOthers: (_id: PaneId) => void; takeFromLive: (_id: PaneId) => void; }>;
-  patchWorkspace: (id: string, patch: Partial<Pick<Workspace, "name" | "color" | "start" | "recipe">>) => void;
+  patchWorkspace: (id: string, patch: Partial<Pick<Workspace, "name" | "color" | "start" | "home">>) => void;
   profiles: Profile[];
-  rec: ReturnType<typeof useWorkspaceRecipes>;
+  rec: ReturnType<typeof useSavedWorkspaces>;
   recents: ReturnType<typeof useRecentConnections>;
   reloadIfShowing: (pid: string, b: string) => boolean;
   replaceWorkspace: (id: string, l: Layout, empty: Set<PaneId>) => void;
   setActiveId: (id: PaneId) => void;
+  setTermStartup: (id: string, pane: PaneId, lines: string[]) => void;
+  setWs: Dispatch<SetStateAction<WorkspaceStore>>;
   setConnDialog: (d: ConnDialogAsk | null) => void;
   setTree: Dispatch<SetStateAction<PaneNode>>;
   showFailed: () => void;
@@ -136,6 +138,9 @@ export function useTerminalHost(s: UseTerminalHostDeps) {
   useEffect(() => s.term.gc(s.ws), [s.term.terms, s.ws]); // eslint-disable-line react-hooks/exhaustive-deps
   s.rec.host.current = {
     ws: s.ws,
+    setWs: s.setWs,
+    setStartup: s.setTermStartup,
+    prompt: s.dialogs.prompt,
     layoutOf: s.layoutOf,
     profiles: s.profiles,
     rootLabel: s.conns.rootLabel,

@@ -68,6 +68,8 @@ export function useShortcuts(opts: ShortcutOptions) {
       // F1: the manual (Windows' and Linux's help key; the Mac's ⇧⌘/ is the Help menu's)
       else if (ev.key === "F1" && !mod && !ev.altKey) id = "help";
       else if (mod && k === ",") id = own("settings");
+      // ⇧⌘O: the Connections page (find one, ↵ opens it)
+      else if (mod && ev.shiftKey && !ev.altKey && k === "o") id = "connections";
       else if (mod && ev.altKey && !ev.shiftKey && ev.code === "KeyN") id = own("new-file");
       else if (mod && ev.shiftKey && k === "n") id = own("new-folder");
       else if (mod && k === "u") id = own(ev.shiftKey ? "upload-folder" : "upload-files");

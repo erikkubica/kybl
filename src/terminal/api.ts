@@ -30,8 +30,10 @@ export type TermPlace = {
   sid?: string;
   from?: PaneId;
   follow?: boolean;
-  /** which terminal of a recipe it is (recipes.ts): its startup commands follow it, not its slot */
+  /** which terminal of a recipe it was (before workspaces kept their own startup commands): read once, by workspaces.ts */
   key?: string;
+  /** the commands it types each time its shell starts (one per line): they go where the terminal goes */
+  startup?: string[];
 };
 /** A terminal pane on screen: always with its session id. */
 export type TermSpec = TermPlace & { sid: string };
@@ -64,6 +66,12 @@ export function terminalShells(): Promise<ShellChoice[]> {
   return shellList;
 }
 
+/** Startup lines as kept: strings only, at most 50, or undefined for none. */
+export function parseStartup(v: unknown): string[] | undefined {
+  const l = Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, 50) : [];
+  return l.length ? l : undefined;
+}
+
 export function parseTermPlace(v: unknown): TermPlace | undefined {
   const x = v as Record<string, unknown> | null;
   if (!x || typeof x !== "object" || typeof x.profileId !== "string" || typeof x.bucket !== "string" || typeof x.prefix !== "string") return undefined;
@@ -75,6 +83,7 @@ export function parseTermPlace(v: unknown): TermPlace | undefined {
     ...(typeof x.from === "string" ? { from: x.from as PaneId } : {}),
     ...(x.follow === true ? { follow: true } : {}),
     ...(typeof x.key === "string" && x.key ? { key: x.key.slice(0, 64) } : {}),
+    ...(parseStartup(x.startup) ? { startup: parseStartup(x.startup) } : {}),
   };
 }
 

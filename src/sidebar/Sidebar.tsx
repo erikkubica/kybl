@@ -8,6 +8,7 @@ import { addressOf } from "../connections/lib/kinds";
 import { KyblMark } from "../ui/components/KyblMark";
 import { providerMeta } from "../connections/lib/providers";
 import type { Profile } from "../core/types";
+import { LS } from "../browser/types";
 import type { SyncState } from "../sync/sync";
 import type { Favorite } from "../settings/settings";
 import type { MountInfo } from "../core/api";
@@ -34,6 +35,7 @@ import {
   type GroupNode,
   type KindSection,
   type Range,
+  RECENT_SHOWN,
 } from "../connections/lib/groups";
 
 const SYNC_LABEL: Record<SyncState, string> = {
@@ -278,6 +280,19 @@ export type BucketList = {
   error?: string | null;
 };
 
+/** A workspace as the sidebar lists it: `open` has a tab, `active` is the one on screen. */
+export type SideWorkspace = { id: string; name: string; color: string | null; open: boolean; active: boolean; panes: number };
+
+/** A project's place: a folder or root of a connection, or (`bucket` null) the whole connection. */
+export type SidePlace = { profileId: string; bucket: string | null; prefix: string; name: string };
+/** A project as the sidebar lists it: its workspaces (open and closed) and its places. */
+/** `active`: the project the tabs show */
+export type SideProject = { id: string; name: string; color: string | null; active: boolean; workspaces: SideWorkspace[]; places: SidePlace[] };
+
+/** "1": the sidebar lists every connection under its group, as before the Connections page */
+const EVERY_CONN_KEY = "kybl.sidebar.everyConnection";
+const PROJECTS_SHUT_KEY = "kybl.sidebar.projectsShut";
+
 export function Sidebar({
   profiles,
   activeId,
@@ -327,6 +342,18 @@ export function Sidebar({
   onMoveToGroup,
   onMoveMenu,
   onTogglePin,
+  workspaces,
+  onOpenWorkspace,
+  onWorkspaceMenu,
+  onDeleteWorkspace,
+  projects,
+  onProjectMenu,
+  onOpenProject,
+  onOpenManager,
+  inUse,
+  onNewProject,
+  onOpenPlace,
+  onRemovePlace,
 }: {
   profiles: Profile[];
   /** connection of the bucket on screen */
@@ -407,6 +434,25 @@ export function Sidebar({
   onMoveMenu?(ids: string[], x: number, y: number): void;
   /** pins these connections, or unpins them when all are pinned */
   onTogglePin?(ids: string[]): void;
+  /** every workspace, the open ones (tabs) first; the section shows once one is closed */
+  workspaces?: SideWorkspace[];
+  /** shows an open workspace, or opens a closed one in a tab again */
+  onOpenWorkspace?(id: string): void;
+  onWorkspaceMenu?(w: SideWorkspace, x: number, y: number): void;
+  /** deletes a closed workspace */
+  onDeleteWorkspace?(id: string): void;
+  /** the projects, each with its workspaces and places (`workspaces` above are then the ones in no project) */
+  projects?: SideProject[];
+  onProjectMenu?(id: string, x: number, y: number): void;
+  /** shows a project's workspaces in the tabs (null: the ones in no project) */
+  onOpenProject?(id: string | null): void;
+  /** the Connections page; with it the sidebar lists only the connections in use (see `slim`) */
+  onOpenManager?(): void;
+  /** the connections the panes on screen show */
+  inUse?: Set<string>;
+  onNewProject?(): void;
+  onOpenPlace?(place: SidePlace): void;
+  onRemovePlace?(projectId: string, place: SidePlace): void;
 }) {
   // connections whose hidden buckets are on show (to pick which to bring back)
   const [showHidden, setShowHidden] = useState<Set<string>>(new Set());
@@ -504,6 +550,113 @@ export function Sidebar({
   useEffect(() => {
     if (device && !deviceList) onLoadRoots?.(device);
   }, [device, deviceList, onLoadRoots]);
+  // projects folded shut (a new one shows what is in it)
+  const [projectsShut, setProjectsShut] = useState<Set<string>>(() => {
+    try {
+      const v = JSON.parse(LS.get(PROJECTS_SHUT_KEY) ?? "[]");
+      return new Set(Array.isArray(v) ? v.filter((x) => typeof x === "string") : []);
+    } catch {
+      return new Set();
+    }
+  });
+  const foldProject = (id: string) =>
+    setProjectsShut((cur) => {
+      const next = new Set(cur);
+      if (!next.delete(id)) next.add(id);
+      LS.set(PROJECTS_SHUT_KEY, JSON.stringify([...next]));
+      return next;
+    });
+  const sortedProjects = useMemo(
+    () => (side.sort.projects === "name" ? [...(projects ?? [])].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })) : (projects ?? [])),
+    [projects, side.sort.projects],
+  );
+  /** a workspace's row: in its project, or under Workspaces */
+  const workspaceRow = (w: SideWorkspace) => {
+    const open = () => onOpenWorkspace?.(w.id);
+    return (
+      <SideRow
+        key={`w:${w.id}`}
+        level={2}
+        className={`ws-row ${w.open ? "" : "closed"}`}
+        flags={{ active: w.active }}
+        onClick={open}
+        onKeyDown={onActivate(open)}
+        menu={onWorkspaceMenu && ((x, y) => onWorkspaceMenu(w, x, y))}
+        title={w.open ? (w.active ? `${w.name}: on screen` : `${w.name}: open in a tab. Click to show it.`) : `${w.name}: closed. Click to open it again as it was left.`}
+        lead={
+          <span className="ws-row-lead" style={w.color ? { color: w.color } : undefined}>
+            <Icon name="columns" size={16} />
+          </span>
+        }
+        label={w.name}
+        marks={
+          w.open ? (
+            <span className="ws-row-open" aria-label="open in a tab" />
+          ) : (
+            onDeleteWorkspace && (
+              <button
+                className="icon-btn side-hide"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDeleteWorkspace(w.id);
+                }}
+                onKeyDown={(e) => e.stopPropagation()}
+                title="Delete workspace"
+                aria-label={`Delete the workspace ${w.name}`}
+              >
+                <Icon name="x" size={12} />
+              </button>
+            )
+          )
+        }
+      />
+    );
+  };
+  /** a project's place: one click opens it in the pane in use (it was put here to be opened) */
+  const placeRow = (proj: SideProject, f: SidePlace) => {
+    const p = profiles.find((x) => x.id === f.profileId);
+    const where = [p?.name ?? "Removed connection", ...(f.bucket == null || f.bucket === "" ? [] : [rootLabel(f.profileId, f.bucket)]), ...f.prefix.split("/").filter(Boolean)].join(" › ");
+    const key = `pp:${proj.id}|${f.profileId}|${f.bucket ?? "\u0000"}|${f.prefix}`;
+    const local = !!p && isDevice(p);
+    const open = () => p && onOpenPlace?.(f);
+    return (
+      <SideRow
+        key={key}
+        level={2}
+        className="fav-row"
+        flags={{ dim: !p }}
+        onClick={open}
+        onKeyDown={onActivate(open)}
+        aria-disabled={!p || undefined}
+        title={p ? `Open ${where}` : `${where}. The connection for this place was removed.`}
+        lead={<Icon name={f.bucket == null ? (local ? "laptop" : "server") : f.prefix ? "folder" : rootIcon(f.profileId, f.bucket)} size={16} />}
+        label={f.name}
+        marks={
+          onRemovePlace && (
+            <button
+              className="icon-btn side-hide"
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemovePlace(proj.id, f);
+              }}
+              onKeyDown={(e) => e.stopPropagation()}
+              title={`Take out of ${proj.name}`}
+              aria-label={`Take ${f.name} out of ${proj.name}`}
+            >
+              <Icon name="x" size={12} />
+            </button>
+          )
+        }
+      />
+    );
+  };
+  const sortedWorkspaces = useMemo(() => {
+    const list = workspaces ?? [];
+    // without projects, only once a workspace waits closed: the tabs already show the open ones.
+    // With projects the tabs show one project at a time, so this is the way back to these
+    if (!list.some((w) => !w.open) && !projects?.length) return [];
+    return side.sort.workspaces === "name" ? [...list].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" })) : list;
+  }, [workspaces, side.sort.workspaces, projects?.length]);
   const sortedFavorites = useMemo(() => sortFavorites(favorites ?? [], side.sort.favorites), [favorites, side.sort.favorites]);
   const tree = useMemo(() => sortTree(layout.top, side.sort.groups, side.sort.connections, recent), [layout, side.sort.groups, side.sort.connections, recent]);
   const loose = useMemo(() => sortConnections(layout.top.items.filter((p) => !isDevice(p)), side.sort.connections, recent), [layout, side.sort.connections, recent]);
@@ -527,6 +680,47 @@ export function Sidebar({
     dropOver: drag.over,
   });
   const topCtx = ctxFor("");
+  // With the Connections page the sidebar keeps a short list: the pinned ones, those on screen or
+  // folded open here, and the few opened last. The rest are a click away on the page (or typed
+  // into Find). "Show every connection here" in the heading's menu brings the whole tree back.
+  const [everyConn, setEveryConn] = useState(() => LS.get(EVERY_CONN_KEY) === "1");
+  const slim = !!onOpenManager && !everyConn;
+  const others = profiles.filter((p) => !isDevice(p));
+  const lately = new Set(recent.slice(0, RECENT_SHOWN));
+  const short = slim ? sortConnections(others.filter((p) => p.pinned || p.id === activeId || inUse?.has(p.id) || expanded.has(p.id) || lately.has(p.id)), side.sort.connections, recent) : [];
+  const connMenu = (k: SideSection, x: number, y: number) =>
+    sortMenu(
+      k,
+      x,
+      y,
+      onOpenManager
+        ? [
+            { type: "sep" },
+            {
+              type: "item",
+              label: "Show every connection here",
+              checked: everyConn || undefined,
+              onClick: () => {
+                LS.set(EVERY_CONN_KEY, everyConn ? "0" : "1");
+                setEveryConn(!everyConn);
+              },
+            },
+            { type: "item", label: "All connections…", icon: "server", onClick: () => onOpenManager() },
+          ]
+        : [],
+    );
+  const allRow = onOpenManager && (
+    <SideRow
+      as="button"
+      level={1}
+      flags={{ link: true }}
+      onClick={onOpenManager}
+      title={keys("Every connection, on its own page (⇧⌘O)")}
+      lead={<Icon name="server" size={16} />}
+      label="All connections"
+      count={others.length || undefined}
+    />
+  );
   const pickedProfiles = profiles.filter((p) => pickedSet.has(p.id));
 
   // ---- where am I: the connection on screen scrolls into view when it changes (and once its
@@ -676,6 +870,52 @@ export function Sidebar({
           />
         ) : (
           <>
+        {projects && (
+          <SideNavSection className="proj-list" title="Projects" count={sortedProjects.length || undefined} section="projects" side={side} onSort={sortMenu}>
+            {sortedProjects.map((pr) => {
+              const shut = projectsShut.has(pr.id);
+              const openOnes = pr.workspaces.filter((w) => w.open).length;
+              return (
+                <SideGroup
+                  key={`p:${pr.id}`}
+                  name={pr.name}
+                  bodyClass="proj-body"
+                  row={{
+                    level: 1,
+                    className: "proj-row",
+                    flags: { active: pr.active },
+                    fold: { open: !shut, toggle: () => foldProject(pr.id), caretTitle: shut ? `Show what is in ${pr.name}` : `Fold ${pr.name} shut` },
+                    // a click shows the project (its tabs come up) and what is in it; on the one showing, it folds
+                    onClick: () => {
+                      if (pr.active) return foldProject(pr.id);
+                      onOpenProject?.(pr.id);
+                      if (shut) foldProject(pr.id);
+                    },
+                    menu: onProjectMenu && ((x, y) => onProjectMenu(pr.id, x, y)),
+                    title: `${pr.active ? "Showing" : "Show"} ${pr.name}: ${pr.workspaces.length === 1 ? "1 workspace" : `${pr.workspaces.length} workspaces`}${openOnes ? ` (${openOnes} open)` : ""}, ${pr.places.length === 1 ? "1 place" : `${pr.places.length} places`}`,
+                    lead: (
+                      <span className={`proj-lead ${pr.color ? "" : "plain"}`} style={pr.color ? { color: pr.color } : undefined}>
+                        <span className="proj-dot" />
+                      </span>
+                    ),
+                    label: pr.name,
+                    marks: shut && openOnes > 0 ? <span className="ws-row-open" aria-label={`${openOnes} open`} /> : undefined,
+                  }}
+                >
+                  {pr.workspaces.map(workspaceRow)}
+                  {pr.places.length > 0 && <div className={`proj-places ${pr.workspaces.length ? "after" : ""}`}>{pr.places.map((f) => placeRow(pr, f))}</div>}
+                  {!pr.workspaces.length && !pr.places.length && <p className="side-note">Nothing in it yet. Right-click it to add a workspace or the folder on screen.</p>}
+                </SideGroup>
+              );
+            })}
+            {onNewProject && <SideRow as="button" level={1} flags={{ link: true }} onClick={onNewProject} lead={<Icon name="plus" size={16} />} label="New project" />}
+          </SideNavSection>
+        )}
+        {sortedWorkspaces.length > 0 && (
+          <SideNavSection className="ws-list" title={projects?.length ? "No project" : "Workspaces"} section="workspaces" side={side} onSort={sortMenu}>
+            {sortedWorkspaces.map(workspaceRow)}
+          </SideNavSection>
+        )}
         {sortedFavorites.length > 0 && (
           <SideNavSection className="fav-list" title="Favorites" section="favorites" side={side} onSort={sortMenu}>
             {sortedFavorites.map((f) => {
@@ -750,8 +990,14 @@ export function Sidebar({
             />
           </SideNavSection>
         )}
-        {(tree.groups.length > 0 || layout.sections.length > 0) && (
-          <SideNavSection className="groups-list" title="Groups" count={tree.groups.length} section="groups" side={side} onSort={sortMenu}>
+        {slim && (
+          <SideNavSection className="loose-list" title="Connections" section="connections" side={side} onSort={connMenu}>
+            {short.map(renderConnection)}
+            {allRow}
+          </SideNavSection>
+        )}
+        {!slim && (tree.groups.length > 0 || layout.sections.length > 0) && (
+          <SideNavSection className="groups-list" title="Groups" count={tree.groups.length} section="groups" side={side} onSort={connMenu}>
             {layout.sections.map((s) => (
               <KindSectionRow key={s.key} section={s} ctx={ctxFor(s.key)} onMenu={onSectionMenu} renderConnection={renderConnection} />
             ))}
@@ -760,20 +1006,21 @@ export function Sidebar({
             ))}
           </SideNavSection>
         )}
-        {(loose.length > 0 || tree.groups.length > 0) && (
+        {!slim && (loose.length > 0 || tree.groups.length > 0) && (
           <SideNavSection
             className="loose-list"
             title="Connections"
             count={many ? loose.length : undefined}
             section="connections"
             side={side}
-            onSort={sortMenu}
+            onSort={connMenu}
             // dropping connections on this heading takes them out of their group
             dropOver={drag.over === ""}
             drop={!!onMoveToGroup}
           >
             {loose.map(renderConnection)}
             {!loose.length && <p className="side-note">Every connection is in a group.</p>}
+            {allRow}
           </SideNavSection>
         )}
           </>
@@ -784,6 +1031,11 @@ export function Sidebar({
           <Icon name="plus" size={15} />
           <span className="side-label">New connection</span>
         </button>
+        {onOpenManager && (
+          <button className="icon-btn" onClick={onOpenManager} title={keys("All connections (⇧⌘O)")} aria-label="All connections">
+            <Icon name="server" size={15} />
+          </button>
+        )}
         {onTerminal && (
           <button className="icon-btn" onClick={onTerminal} title="Terminal on this computer" aria-label="Terminal on this computer">
             <Icon name="terminal" size={15} />

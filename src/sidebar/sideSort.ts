@@ -1,6 +1,6 @@
 /**
  * How the sidebar's sections are ordered and which are folded shut, kept per device. Each section
- * header has a menu to change its order: favorites as added or by name, this computer's folders
+ * header has a menu to change its order: projects as added or by name, workspaces open ones first or by name, favorites as added or by name, this computer's folders
  * as the system lists them or by name, groups by name or size, connections by name, type or when
  * they were last opened. Pinned connections stay first whatever the order.
  */
@@ -13,19 +13,29 @@ import { TYPE_ORDER, typeOf } from "../connections/lib/organize";
 import { LS } from "../browser/types";
 
 export type SideSort = {
+  projects: "added" | "name";
+  workspaces: "open" | "name";
   favorites: "added" | "name";
   device: "system" | "name";
   groups: "name" | "name-desc" | "count";
   connections: "name" | "type" | "recent";
 };
-export type SideSection = "favorites" | "device" | "groups" | "connections";
+export type SideSection = "projects" | "workspaces" | "favorites" | "device" | "groups" | "connections";
 
 const SORT_KEY = "kybl.sidebar.sort";
 const FOLDED_KEY = "kybl.sidebar.folded";
-const DEFAULT_SORT: SideSort = { favorites: "added", device: "system", groups: "name", connections: "name" };
+const DEFAULT_SORT: SideSort = { projects: "added", workspaces: "open", favorites: "added", device: "system", groups: "name", connections: "name" };
 
 /** Each section's choices, in menu order. */
 export const SORT_CHOICES: { [K in SideSection]: { value: SideSort[K]; label: string }[] } = {
+  projects: [
+    { value: "added", label: "As added" },
+    { value: "name", label: "Name" },
+  ],
+  workspaces: [
+    { value: "open", label: "Open ones first" },
+    { value: "name", label: "Name" },
+  ],
   favorites: [
     { value: "added", label: "As added" },
     { value: "name", label: "Name" },
@@ -60,7 +70,7 @@ export function useSideSort() {
     const v = load<Partial<SideSort>>(SORT_KEY, {});
     // only choices that still exist
     const pick = <K extends SideSection>(k: K): SideSort[K] => (SORT_CHOICES[k].some((c) => c.value === v[k]) ? (v[k] as SideSort[K]) : DEFAULT_SORT[k]);
-    return { favorites: pick("favorites"), device: pick("device"), groups: pick("groups"), connections: pick("connections") };
+    return { projects: pick("projects"), workspaces: pick("workspaces"), favorites: pick("favorites"), device: pick("device"), groups: pick("groups"), connections: pick("connections") };
   });
   const [folded, setFolded] = useState<Set<SideSection>>(() => {
     const v = load<unknown>(FOLDED_KEY, []);

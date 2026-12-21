@@ -3,6 +3,7 @@ import type { Workspace } from "../lib/workspaces";
 import type { ToastAction } from "../../desktop/components/fileOps";
 import type { Toast, MenuItem } from "../../ui/components/Dialogs";
 import type { Profile } from "../../core/types";
+import { lazy, Suspense } from "react";
 import { SettingsPage } from "../../settings/SettingsPage";
 import { KyblConnectDialog } from "../../connections/components/KyblConnectDialog";
 import { forgetCaps } from "../../core/useCaps";
@@ -13,7 +14,6 @@ import { clearAuthNeeded } from "../../connections/lib/authNeeded";
 import { flushSync } from "react-dom";
 import { isShellConn } from "../../connections/lib/kinds";
 import { ImportDialog } from "../../connections/components/ImportDialog";
-import { Suspense } from "react";
 import { LazyDocumentView } from "../../viewers/lib/registry";
 import { focusPaneList } from "../lib/focus";
 import { WorkspaceSettings } from "./WorkspaceSettings";
@@ -54,6 +54,12 @@ export interface ShellDialogsProps {
   setImportOpen: ReturnType<typeof useConnDialogs>["setImportOpen"];
   setKyblDialog: ReturnType<typeof useConnDialogs>["setKyblDialog"];
   setSettingsOpen: ReturnType<typeof useShellSettings>["setSettingsOpen"];
+  /** the Connections page is up */
+  connsOpen: boolean;
+  closeConnections: () => void;
+  openConnection: (p: Profile) => void;
+  connectionMenu: (p: Profile, x: number, y: number) => void;
+  groupMenu: (path: string, scope: string, x: number, y: number) => void;
   setWsSettings: ReturnType<typeof useWorkspacesHost>["setWsSettings"];
   settings: ReturnType<typeof useShellSettings>["settings"];
   settingsOpen: ReturnType<typeof useShellSettings>["settingsOpen"];
@@ -66,8 +72,10 @@ export interface ShellDialogsProps {
   wsSettings: ReturnType<typeof useWorkspacesHost>["wsSettings"];
 }
 
+const ConnectionsPage = lazy(() => import("../../connections/ConnectionsPage"));
+
 /** What comes up over the window: Settings, the connection dialogs, Import, the full-window editor and a workspace's settings. */
-export function ShellDialogs({ active, closeWorkspace, connDialog, connectIn, conns, dialogs, doc, duplicateWorkspace, editor, forgetProfile, groupItems, importOpen, kyblDialog, openHere, openShell, paneById, patchWorkspace, rec, reloadIfShowing, renameWorkspace, saved, setConnDialog, setDoc, setImportOpen, setKyblDialog, setSettingsOpen, setWsSettings, settings, settingsOpen, settingsPage, slots, toast, updateSettings, ws, wsOpen, wsSettings }: ShellDialogsProps) {
+export function ShellDialogs({ connsOpen, closeConnections, openConnection, connectionMenu, groupMenu, active, closeWorkspace, connDialog, connectIn, conns, dialogs, doc, duplicateWorkspace, editor, forgetProfile, groupItems, importOpen, kyblDialog, openHere, openShell, paneById, patchWorkspace, rec, reloadIfShowing, renameWorkspace, saved, setConnDialog, setDoc, setImportOpen, setKyblDialog, setSettingsOpen, setWsSettings, settings, settingsOpen, settingsPage, slots, toast, updateSettings, ws, wsOpen, wsSettings }: ShellDialogsProps) {
   return (
     <>
       {settingsOpen && (
@@ -89,6 +97,25 @@ export function ShellDialogs({ active, closeWorkspace, connDialog, connectIn, co
           onToast={toast}
           onGroupMenu={(ps, x, y) => dialogs.menu(x, y, groupItems(ps))}
         />
+      )}
+      {connsOpen && (
+        <Suspense fallback={null}>
+          <ConnectionsPage
+            profiles={saved}
+            activeId={active.profile?.id ?? null}
+            onClose={closeConnections}
+            onOpen={(p) => {
+              closeConnections();
+              openConnection(p);
+            }}
+            onMenu={connectionMenu}
+            onGroupHeadMenu={(path, x, y) => groupMenu(path, "", x, y)}
+            onEditProfile={(p) => setConnDialog({ profile: p })}
+            onNewProfile={() => setConnDialog({ profile: null })}
+            onImportProfiles={() => setImportOpen(true)}
+            onGroupMenu={(ps, x, y) => dialogs.menu(x, y, groupItems(ps))}
+          />
+        </Suspense>
       )}
       {kyblDialog && (
         <KyblConnectDialog
@@ -182,25 +209,19 @@ export function ShellDialogs({ active, closeWorkspace, connDialog, connectIn, co
           key={wsOpen.id}
           name={wsOpen.name}
           color={wsOpen.color}
-          recipe={rec.view(wsOpen.id)}
+          {...rec.view(wsOpen.id)}
           canClose={ws.list.length > 1}
           anchor={wsSettings.anchor}
           onRename={(n) => renameWorkspace(wsOpen.id, n)}
           onColor={(color) => patchWorkspace(wsOpen.id, { color })}
-          onSaveRecipe={() => rec.save(wsOpen.id)}
-          onResetRecipe={() => {
+          onKeepStart={() => rec.keepHome(wsOpen.id)}
+          onBackToStart={() => {
             setWsSettings(null);
             void rec.reset(wsOpen.id);
           }}
-          onDeleteRecipe={() => {
-            const r = rec.recipeOf(wsOpen);
-            if (r) rec.remove(r.id);
-          }}
-          onOpenOnLaunch={(on) => patchWorkspace(wsOpen.id, { start: on ? "saved" : "restore" })}
-          onStartup={(pane, text) => {
-            const r = rec.recipeOf(wsOpen);
-            if (r) rec.setLines(r.id, pane, text);
-          }}
+          onForgetStart={() => rec.forgetHome(wsOpen.id)}
+          onAlwaysStart={(on) => patchWorkspace(wsOpen.id, { start: on ? "saved" : "restore" })}
+          onStartup={(pane, text) => rec.setLines(wsOpen.id, pane, text)}
           onDuplicate={() => duplicateWorkspace(wsOpen.id)}
           onClose={() => {
             setWsSettings(null);

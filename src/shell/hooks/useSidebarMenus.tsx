@@ -31,7 +31,8 @@ import { useConnections } from "./useConnections";
 import { useDialogs } from "./useDialogs";
 import { useMigrationHost } from "./useMigrationHost";
 import { useConnPicks } from "../../connections/hooks/useConnPicks";
-import { useWorkspaceRecipes } from "./useWorkspaceRecipes";
+import { useSavedWorkspaces } from "./useSavedWorkspaces";
+import { useProjects } from "./useProjects";
 import { useSidePeek } from "./useSidePeek";
 import { useTerminalPanes } from "../../terminal/hooks/useTerminalPanes";
 
@@ -55,7 +56,8 @@ export interface UseSidebarMenusDeps {
   paneById: (id: PaneId) => Pane;
   picks: ReturnType<typeof useConnPicks>;
   profiles: Profile[];
-  rec: ReturnType<typeof useWorkspaceRecipes>;
+  rec: ReturnType<typeof useSavedWorkspaces>;
+  proj: ReturnType<typeof useProjects>;
   recents: ReturnType<typeof useRecentConnections>;
   saved: Profile[];
   setActiveId: (id: PaneId) => void;
@@ -319,6 +321,8 @@ export function useSidebarMenus(h: UseSidebarMenusDeps) {
    */
   const groupMenu = (path: string, scope: string, x: number, y: number) => {
     const listed = inScope(h.saved, scope);
+    // the group's connections, those of the groups inside it too
+    const inGroup = listed.filter((p) => groupOf(p) === path || groupOf(p).startsWith(`${path}/`));
     h.dialogs.menu(x, y, [
       {
         type: "item",
@@ -349,6 +353,13 @@ export function useSidebarMenus(h: UseSidebarMenusDeps) {
           void applyGroups(ungroup(listed, path));
           h.openGroups.update((cur) => renamedOpen(cur, path, parentGroup(path), scope));
         },
+      },
+      {
+        type: "item",
+        label: "Make a project of this group",
+        icon: "folder-plus",
+        disabled: !inGroup.length,
+        onClick: () => h.proj.fromGroup(path, inGroup),
       },
       { type: "sep" },
       { type: "item", label: "Collapse all", icon: "chevron", disabled: !h.openGroups.open.size, onClick: h.openGroups.collapseAll },
@@ -416,6 +427,7 @@ export function useSidebarMenus(h: UseSidebarMenusDeps) {
             { type: "item" as const, label: p.pinned ? "Unpin" : "Pin to the top", icon: "pin" as const, onClick: () => void togglePin([p.id]) },
             { type: "item" as const, label: "Select to organize", icon: "check" as const, onClick: () => h.picks.add(p.id) },
             { type: "submenu" as const, label: "Move to group", icon: "folder" as const, items: () => groupItems(h.picks.picked.has(p.id) ? h.saved.filter((x) => h.picks.picked.has(x.id)) : [p]) },
+            h.proj.addItem({ profileId: p.id, bucket: null, prefix: "", name: p.name }),
             { type: "item" as const, label: "Edit connection…", icon: "edit" as const, onClick: () => h.setConnDialog({ profile: p }) },
           ]),
     ]));
@@ -537,6 +549,7 @@ export function useSidebarMenus(h: UseSidebarMenusDeps) {
     h.dialogs.menu(x, y, tidyMenu([
       { type: "item", label: "Open", icon: p.id === THIS_MAC.id ? "folder" : "bucket", onClick: () => h.openHere((pane) => pane.openBucket(p, b)) },
       favItem(p, b),
+      h.proj.addItem({ profileId: p.id, bucket: b, prefix: "", name: (b ? h.conns.rootLabel(p.id, b) : "") || b || p.name }),
       { type: "item", label: "Copy / Move to…", icon: "copy-to", onClick: () => h.migrations.open({ profileId: p.id, root: b, items: [{ path: "", isDir: true }] }, "copy") },
       ...(p.id === THIS_MAC.id ? [] : driveFor(p, b)),
       { type: "sep" },

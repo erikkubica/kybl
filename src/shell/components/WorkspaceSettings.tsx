@@ -1,38 +1,41 @@
 /**
  * A workspace's settings, in a popover under its tab (the tab's cog, or "Settings…" in its menu):
- * its name, a colour for its tab, its recipe (recipes.ts: the layout saved to reset to or open
- * again, each terminal's startup commands, opening from it when Kybl starts), and Duplicate / Close.
+ * its name, a colour for its tab, what each of its terminals runs when it starts, its starting
+ * layout (layouts.ts: kept to go back to, or to open from every time), and Duplicate / Close.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../../ui/components/Icons";
 import type { PaneId } from "../../browser/types";
 import { WS_COLORS } from "../lib/workspaces";
 
-/** A workspace's recipe as the popover shows it. */
-export type RecipeView = {
+/** One of the workspace's terminals: where it opens, and its startup commands as typed (one per line). */
+export type TerminalView = { id: PaneId; label: string; startup: string };
+
+/** A workspace's starting layout as the popover shows it. */
+export type StartView = {
   /** what it opens, in a few words ("3 panes · acme, public_html, terminal") */
   summary: string;
-  /** its terminals: where each opens, and its startup commands as typed (one per line) */
-  terminals: { id: PaneId; label: string; startup: string }[];
-  openOnLaunch: boolean;
-  /** the layout on screen is the recipe (nothing to update) */
+  /** the workspace opens from it every time, not where it was left */
+  always: boolean;
+  /** the layout on screen is the starting layout (nothing to update) */
   matches: boolean;
 };
 
 export type WorkspaceSettingsProps = {
   name: string;
   color: string | null;
-  /** its recipe, or null before one is saved */
-  recipe: RecipeView | null;
+  terminals: TerminalView[];
+  /** its starting layout, or null before one is kept */
+  start: StartView | null;
   canClose: boolean;
   anchor: DOMRect;
   onRename: (name: string) => void;
   onColor: (color: string | null) => void;
-  /** "Save layout as recipe" / "Update from layout": the recipe becomes what the workspace shows */
-  onSaveRecipe: () => void;
-  onResetRecipe: () => void;
-  onDeleteRecipe: () => void;
-  onOpenOnLaunch: (on: boolean) => void;
+  /** the layout on screen becomes the starting layout */
+  onKeepStart: () => void;
+  onBackToStart: () => void;
+  onForgetStart: () => void;
+  onAlwaysStart: (on: boolean) => void;
   onStartup: (pane: PaneId, text: string) => void;
   onDuplicate: () => void;
   onClose: () => void;
@@ -140,54 +143,47 @@ export function WorkspaceSettings(p: WorkspaceSettingsProps) {
         ))}
       </div>
 
-      <div className="ws-pop-label">Recipe</div>
-      {p.recipe ? (
-        <div className="ws-recipe">
-          <div className="ws-recipe-sum" title={p.recipe.summary}>
-            <Icon name="columns" size={12} />
-            <span>{p.recipe.summary}</span>
+      {p.terminals.length > 0 && (
+        <>
+          <div className="ws-pop-label">Terminals</div>
+          <div className="ws-start">
+            {p.terminals.map((t) => (
+              <TerminalStartup key={t.id} t={t} onChange={(text) => p.onStartup(t.id, text)} />
+            ))}
           </div>
-          {p.recipe.terminals.map((t) => (
-            <label key={t.id} className="ws-recipe-term">
-              <span>
-                <Icon name="terminal" size={11} />
-                <b>{t.label}</b>
-                <small>runs on start</small>
-              </span>
-              <textarea
-                value={t.startup}
-                rows={Math.min(4, Math.max(2, t.startup.split("\n").length))}
-                placeholder={"One command per line, e.g.\nnpm run dev"}
-                spellCheck={false}
-                autoCorrect="off"
-                autoCapitalize="off"
-                onChange={(e) => p.onStartup(t.id, e.target.value)}
-              />
-            </label>
-          ))}
-          <label className="check ws-recipe-launch">
-            <input type="checkbox" checked={p.recipe.openOnLaunch} onChange={(e) => p.onOpenOnLaunch(e.target.checked)} />
-            <span>Open from the recipe when Kybl starts</span>
+        </>
+      )}
+
+      <div className="ws-pop-label">Starting layout</div>
+      {p.start ? (
+        <div className="ws-start">
+          <div className="ws-start-sum" title={p.start.summary}>
+            <Icon name="columns" size={12} />
+            <span>{p.start.summary}</span>
+          </div>
+          <label className="check ws-start-always">
+            <input type="checkbox" checked={p.start.always} onChange={(e) => p.onAlwaysStart(e.target.checked)} />
+            <span>Always open this way</span>
           </label>
-          <div className="ws-recipe-actions">
-            <button type="button" className="btn btn-sm" onClick={p.onResetRecipe} title="Close what this workspace shows and open the recipe again">
+          <div className="ws-start-actions">
+            <button type="button" className="btn btn-sm" onClick={p.onBackToStart} disabled={p.start.matches} title={p.start.matches ? "This workspace is at its starting layout" : "Close what this workspace shows and open its starting layout again"}>
               <Icon name="refresh" size={12} />
-              Reset to recipe
+              Go back to it
             </button>
-            <button type="button" className="btn btn-sm" onClick={p.onSaveRecipe} disabled={p.recipe.matches} title={p.recipe.matches ? "The recipe is what this workspace shows" : "Save the layout on screen as the recipe"}>
+            <button type="button" className="btn btn-sm" onClick={p.onKeepStart} disabled={p.start.matches} title={p.start.matches ? "The starting layout is what this workspace shows" : "The layout on screen becomes the starting layout"}>
               Update
             </button>
-            <button type="button" className="icon-btn ws-recipe-del" onClick={p.onDeleteRecipe} title="Delete recipe" aria-label="Delete recipe">
+            <button type="button" className="icon-btn ws-start-del" onClick={p.onForgetStart} title="Forget the starting layout" aria-label="Forget the starting layout">
               <Icon name="trash" size={13} />
             </button>
           </div>
         </div>
       ) : (
-        <div className="ws-recipe">
-          <p className="ws-recipe-hint">Save the panes, folders and terminals open now, to reset to them later or open them as a new workspace from +.</p>
-          <button type="button" className="btn btn-sm" onClick={p.onSaveRecipe}>
+        <div className="ws-start">
+          <p className="ws-start-hint">This workspace opens where you left it. Keep the layout on screen to come back to it later, or to open this way every time.</p>
+          <button type="button" className="btn btn-sm" onClick={p.onKeepStart}>
             <Icon name="plus" size={12} />
-            Save layout as recipe
+            Keep this layout
           </button>
         </div>
       )}
@@ -208,5 +204,31 @@ export function WorkspaceSettings(p: WorkspaceSettingsProps) {
         </button>
       </div>
     </div>
+  );
+}
+
+/** What one terminal types each time it starts: typed freely, kept as it is left (blank lines and all, until then). */
+function TerminalStartup({ t, onChange }: { t: TerminalView; onChange: (text: string) => void }) {
+  const [text, setText] = useState(t.startup);
+  return (
+    <label className="ws-start-term">
+      <span>
+        <Icon name="terminal" size={11} />
+        <b>{t.label}</b>
+        <small>runs on start</small>
+      </span>
+      <textarea
+        value={text}
+        rows={Math.min(4, Math.max(2, text.split("\n").length))}
+        placeholder={"One command per line, e.g.\nnpm run dev"}
+        spellCheck={false}
+        autoCorrect="off"
+        autoCapitalize="off"
+        onChange={(e) => {
+          setText(e.target.value);
+          onChange(e.target.value);
+        }}
+      />
+    </label>
   );
 }

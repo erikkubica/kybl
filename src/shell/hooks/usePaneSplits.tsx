@@ -9,7 +9,7 @@ import { type PaneNode, minSize, type Dir, freeSlot, leaves, MAX_PANES, splitPan
 import { type MenuItem, type Toast } from "../../ui/components/Dialogs";
 import { terminalBusy } from "../../terminal/api";
 import { useDialogs } from "./useDialogs";
-import { useWorkspaceRecipes } from "./useWorkspaceRecipes";
+import { useSavedWorkspaces } from "./useSavedWorkspaces";
 import { useTerminalPanes } from "../../terminal/hooks/useTerminalPanes";
 import type { Late } from "../lib/late";
 
@@ -21,7 +21,7 @@ export interface UsePaneSplitsDeps {
   opened: RefObject<Set<PaneId>>;
   otherOf: (id: PaneId) => PaneId | null;
   profiles: Profile[];
-  rec: ReturnType<typeof useWorkspaceRecipes>;
+  rec: ReturnType<typeof useSavedWorkspaces>;
   recent: (PaneId)[];
   setActiveId: (id: PaneId) => void;
   setRecent: Dispatch<SetStateAction<(PaneId)[]>>;

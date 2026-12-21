@@ -65,6 +65,46 @@
   border-bottom: 1px solid var(--border);
   background: var(--sidebar);
 }
+/* the project whose tabs show, before them */
+.ws-project {
+  --ws: var(--accent-solid);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 180px;
+  height: 28px;
+  margin-right: 4px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: default;
+}
+.ws-project:hover {
+  background: var(--hover);
+}
+.ws-project.none {
+  --ws: var(--faint);
+  font-weight: 500;
+  color: var(--dim);
+}
+.ws-project-dot {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--ws);
+}
+.ws-project-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .ws-tabs {
   /* the tabs' offsetLeft counts from here (scrolling the active one into view) */
   position: relative;
@@ -357,23 +397,23 @@
 .ws-swatch.none.on {
   box-shadow: inset 0 0 0 1.5px var(--border-strong), 0 0 0 2px var(--raised), 0 0 0 4px var(--accent-solid);
 }
-/* its recipe */
-.ws-recipe {
+/* its terminals' startup commands and its starting layout */
+.ws-start {
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin-bottom: 12px;
 }
-.ws-recipe-hint {
+.ws-start-hint {
   margin: 0;
   font-size: 11.5px;
   line-height: 1.45;
   color: var(--dim);
 }
-.ws-recipe > .btn {
+.ws-start > .btn {
   align-self: flex-start;
 }
-.ws-recipe-sum {
+.ws-start-sum {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -381,17 +421,17 @@
   font-size: 12px;
   color: var(--dim);
 }
-.ws-recipe-sum span {
+.ws-start-sum span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.ws-recipe-term {
+.ws-start-term {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
-.ws-recipe-term > span {
+.ws-start-term > span {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -399,20 +439,20 @@
   font-size: 11.5px;
   color: var(--dim);
 }
-.ws-recipe-term b {
+.ws-start-term b {
   overflow: hidden;
   font-weight: 500;
   color: var(--text);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.ws-recipe-term small {
+.ws-start-term small {
   flex: none;
   margin-left: auto;
   font-size: 11px;
   color: var(--faint);
 }
-.ws-recipe-term textarea {
+.ws-start-term textarea {
   width: 100%;
   min-height: 40px;
   padding: 5px 7px;
@@ -423,29 +463,29 @@
   font: 11.5px/1.45 var(--mono);
   resize: vertical;
 }
-.ws-recipe-term textarea:focus {
+.ws-start-term textarea:focus {
   outline: none;
   border-color: var(--accent-solid);
   box-shadow: 0 0 0 3px var(--accent-ring);
 }
-.ws-recipe-term textarea::placeholder {
+.ws-start-term textarea::placeholder {
   color: var(--faint);
 }
-.check.ws-recipe-launch {
+.check.ws-start-always {
   align-items: center;
   font-size: 12.5px;
 }
-.ws-recipe-actions {
+.ws-start-actions {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.ws-recipe-del {
+.ws-start-del {
   width: 26px;
   height: 26px;
   margin-left: auto;
 }
-.ws-recipe-del:hover {
+.ws-start-del:hover {
   color: var(--danger);
 }
 .ws-pop-foot {

@@ -189,7 +189,8 @@
               <ol>
                 <li><a href="#workspace-tabs">Make and switch workspaces</a></li>
                 <li><a href="#workspace-settings">Colours and settings</a></li>
-                <li><a href="#recipes">Recipes and start options</a></li>
+                <li><a href="#projects">Projects</a></li>
+                <li><a href="#recipes">Closed workspaces and starting layouts</a></li>
                 <li><a href="#workspace-moving">Moving things between workspaces</a></li>
               </ol>
             </li>
@@ -1046,7 +1047,7 @@
 
       <h3 id="workspace-tabs">Make and switch workspaces</h3>
       <ul>
-        <li><b>New workspace</b>: <kbd>⌘T</kbd> or the <b>+</b> button. The + menu also lists your saved recipes.</li>
+        <li><b>New workspace</b>: <kbd>⌘T</kbd> or the <b>+</b> button. The + menu also lists your closed workspaces, to open again.</li>
         <li><b>Switch</b>: click a tab, or press <kbd>⌃Tab</kbd> / <kbd>⌃⇧Tab</kbd> (or <kbd>⇧⌘]</kbd> / <kbd>⇧⌘[</kbd>). <kbd>⌥⌘1</kbd> to <kbd>⌥⌘8</kbd> go to the first eight, <kbd>⌥⌘9</kbd> to the last.</li>
         <li><b>Rename</b>: double-click the tab, or press <kbd>F2</kbd> on it.</li>
         <li><b>Reorder</b>: drag a tab sideways, or press <kbd>⌥⇧⌘[</kbd> / <kbd>⌥⇧⌘]</kbd>.</li>
@@ -1055,16 +1056,31 @@
       <p>Right-click a tab for Rename, Settings…, Duplicate, Close workspace and Close other workspaces. Transfers and jobs belong to the whole app, so they keep running when you switch.</p>
 
       <h3 id="workspace-settings">Colours and settings</h3>
-      <p>Click the cog that appears on a tab when you hover it. You can change its <b>Name</b> and <b>Color</b> (red, orange, yellow, green, teal, blue, purple, pink or gray), duplicate or close it, and manage its recipe.</p>
+      <p>Click the cog that appears on a tab when you hover it. You can change its <b>Name</b> and <b>Color</b> (red, orange, yellow, green, teal, blue, purple, pink or gray), duplicate or close it, set what its terminals run on start, and keep a starting layout.</p>
       <figure class="shot"><picture><source srcset="/assets/shots/workspace-settings-dark.webp" media="(prefers-color-scheme: dark)"><img src="/assets/shots/workspace-settings.webp" alt="Workspace settings: name, colour and the recipe it saves." loading="lazy"></picture><figcaption>A workspace's settings and its recipe.</figcaption></figure>
 
-      <h3 id="recipes">Recipes and start options</h3>
-      <p>A <b>recipe</b> is a saved copy of a workspace's layout: its splits, each pane's place and view, and its terminals with the commands they run when they start.</p>
+      <h3 id="connections-page">The Connections page</h3>
+      <p>Press <kbd>⇧⌘O</kbd> (or click <b>All connections</b> in the sidebar) for every connection on one page, under its group. Type part of a name or address and press <kbd>↵</kbd> to open it; edit, pin, group and delete connections here too. The sidebar itself keeps a short list: the connections you pinned, the ones on screen and the last few you opened. To see them all in the sidebar again, open the Connections heading's sort menu and tick <b>Show every connection here</b>.</p>
+      <h3 id="projects">Projects</h3>
+      <p>A <b>project</b> keeps what belongs to one piece of work together at the top of the sidebar: its workspaces and its places (folders, buckets or whole connections). Your connections stay where they are; a project only points at them.</p>
       <ul>
-        <li><b>Save layout as recipe</b> in the workspace settings. <b>Update</b> saves changes; <b>Reset to recipe</b> puts the workspace back the way the recipe says.</li>
-        <li>Each terminal in a recipe has a <b>runs on start</b> box (one command per line).</li>
-        <li>Tick <b>Open from the recipe when Kybl starts</b> to start that workspace fresh from its recipe every launch, instead of where you left it.</li>
-        <li>Recipes are kept even when you close the workspace, so you can open one again from the + menu.</li>
+        <li>Click a project to show it: the tabs along the top are then its workspaces only. The chip before the tabs says which project you're in and switches to another.</li>
+        <li>Click a place under a project to open it in the pane you're using.</li>
+        <li><b>New project</b> at the end of the Projects section, or <kbd>⌘K</kbd> and "New Project…".</li>
+        <li>Right-click a workspace's tab and pick <b>Move to project</b> to file it. Right-click the project for <b>New workspace</b>.</li>
+        <li>Right-click a connection or bucket and pick <b>Add to project</b>, or right-click the project and add the folder on screen.</li>
+        <li>Right-click a group of connections and pick <b>Make a project of this group</b> to start from what you already have.</li>
+        <li>Deleting a project keeps its workspaces and never touches connections or files.</li>
+      </ul>
+      <h3 id="recipes">Closed workspaces and starting layouts</h3>
+      <p>Closing a workspace's tab doesn't delete it. It waits under <b>Workspaces</b> in the sidebar, as you left it, until you open it again or delete it.</p>
+      <ul>
+        <li><b>Open it again</b>: click it in the sidebar, or pick it from the + menu or <kbd>⌘K</kbd>. Its terminals start fresh.</li>
+        <li><b>Open a copy</b> (right-click it) starts a new workspace like it and leaves the closed one where it is, so you can use it as a template.</li>
+        <li><b>Delete</b> it with the x on its row or from its right-click menu. No files are touched.</li>
+        <li>Each terminal has a <b>runs on start</b> box in the workspace settings (one command per line). The commands run every time that terminal starts: when Kybl opens and when you open the workspace again.</li>
+        <li><b>Keep this layout</b> in the workspace settings saves a starting layout. <b>Go back to it</b> puts the workspace back that way; <b>Update</b> saves the layout on screen instead.</li>
+        <li>Tick <b>Always open this way</b> to open the workspace from its starting layout every time, instead of where you left it.</li>
       </ul>
 
       <h3 id="workspace-moving">Moving things between workspaces</h3>

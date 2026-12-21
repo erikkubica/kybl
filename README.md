@@ -56,7 +56,7 @@ from **Help** (F1, or ⇧⌘/ on a Mac) and from the **?** in its dialogs.
 - **Kybl Storage**: no bucket yet? Sign in with your email and the app connects itself (see below).
 - **Panes and workspaces**: up to six panes in a window, each with its own view (list, grid,
   compact, grouped by kind, type, size or date). F5 copies and F6 moves between panes; compare,
-  swap or browse two panes in step. Workspace tabs keep their layouts, and recipes start one fresh.
+  swap or browse two panes in step. Workspace tabs keep their layouts, and a closed workspace waits in the sidebar to open again.
 - **Terminals**: your computer's shell (PowerShell, Command Prompt, WSL and Git Bash on Windows)
   or SSH, in a pane below the files (⌘J), following the folder you're in. SSH tunnels start from
   the sidebar.

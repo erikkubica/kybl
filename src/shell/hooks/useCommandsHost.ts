@@ -39,6 +39,7 @@ export interface UseCommandsHostDeps {
   moveActiveWorkspace: (d: number) => void;
   newWorkspace: () => void;
   openSettings: (page?: SettingsPageId) => void;
+  openConnections: () => void;
   openWsSettings: (id: string) => void;
   panesRef: RefObject<Pane[]>;
   setConnDialog: (d: ConnDialogAsk | null) => void;
@@ -110,6 +111,7 @@ export function useCommandsHost(s: UseCommandsHostDeps) {
       "focus-up": () => s.focusToward("up"),
       "focus-down": () => s.focusToward("down"),
       // workspaces
+      connections: () => s.openConnections(),
       "new-workspace": s.newWorkspace,
       "next-workspace": () => s.stepWorkspace(1),
       "prev-workspace": () => s.stepWorkspace(-1),

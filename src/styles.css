@@ -3080,6 +3080,49 @@ input[type="checkbox"] {
   flex: 1;
 }
 /* Settings › Connections: filter, the "No group" switch, picked ones, rows filed under their group */
+/* the Connections page: the manager alone, no settings list beside it */
+.settings-view.conns-view {
+  grid-template-columns: minmax(0, 1fr);
+}
+.conns-head {
+  gap: 12px;
+  /* clear of the window's traffic lights */
+  padding-left: 92px;
+}
+.conns-head small {
+  color: var(--faint);
+  font-weight: 500;
+}
+.conn-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.conn-name svg {
+  color: var(--faint);
+}
+.conn-name em {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent-soft, var(--hover));
+  color: var(--accent);
+  font-size: 10.5px;
+  font-style: normal;
+  font-weight: 600;
+}
+.conn-row.opens {
+  margin: 0 -8px;
+  padding-left: 8px;
+  padding-right: 8px;
+  border-radius: var(--r-sm);
+}
+.conn-row.opens:hover {
+  background: var(--hover);
+}
+.conn-row.at {
+  background: var(--hover);
+  box-shadow: inset 2px 0 0 var(--accent-solid);
+}
 .conn-tools {
   display: flex;
   align-items: center;
@@ -5080,6 +5123,56 @@ input[aria-invalid="true"]:focus {
 }
 .fav-list {
   margin-bottom: 6px;
+}
+/* workspaces: the open ones (a dot, as on their tabs) and the closed ones that wait here */
+.ws-row-lead {
+  display: inline-flex;
+}
+.side-item.ws-row.closed .side-label,
+.side-item.ws-row.closed .ws-row-lead:not([style]) {
+  color: var(--dim);
+}
+/* a project holds its rows: they step in along a rail under its square, so it reads as one thing */
+.side-row.proj-row {
+  font-weight: 600;
+}
+.proj-lead {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--accent-solid);
+}
+.proj-lead.plain {
+  color: var(--dim);
+}
+.proj-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 3.5px;
+  background: currentColor;
+}
+.side-body.proj-body {
+  margin: 0 0 8px 16px;
+  padding-left: 5px;
+  border-left: 1.5px solid var(--border);
+}
+.proj-body > .side-note {
+  margin-left: 8px;
+}
+/* its places, a little apart from its workspaces */
+.proj-places.after {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+.ws-row-open {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 5px;
+  border-radius: 50%;
+  background: var(--accent-solid);
 }
 .side-item.fav-row[aria-disabled="true"] {
   cursor: default;

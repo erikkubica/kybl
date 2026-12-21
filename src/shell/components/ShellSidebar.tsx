@@ -1,5 +1,5 @@
 import type { Profile } from "../../core/types";
-import { Sidebar, SidebarToggle } from "../../sidebar/Sidebar";
+import { Sidebar, SidebarToggle, type SideWorkspace, type SideProject, type SidePlace } from "../../sidebar/Sidebar";
 import { THIS_MAC, LOCAL_PROFILE } from "../../browser/types";
 import { canTerminal } from "../../terminal/api";
 import { closestLocalRoot } from "../../connections/lib/roots";
@@ -56,10 +56,22 @@ export interface ShellSidebarProps {
   toggleConnection: ReturnType<typeof usePaneSlots>["toggleConnection"];
   togglePin: ReturnType<typeof useSidebarMenus>["togglePin"];
   toggleSidebar: ReturnType<typeof useShellSettings>["toggleSidebar"];
+  workspaces: SideWorkspace[];
+  onOpenWorkspace: (id: string) => void;
+  onWorkspaceMenu: (w: SideWorkspace, x: number, y: number) => void;
+  onDeleteWorkspace: (id: string) => void;
+  projects: SideProject[];
+  onProjectMenu: (id: string, x: number, y: number) => void;
+  onOpenProject: (id: string | null) => void;
+  openConnections: () => void;
+  inUse: Set<string>;
+  onNewProject: () => void;
+  onOpenPlace: (place: SidePlace) => void;
+  onRemovePlace: (projectId: string, place: SidePlace) => void;
 }
 
 /** The sidebar: the full one, or folded away to its button (⌥⌘F brings the full one in over the panes). */
-export function ShellSidebar({ active, activeRef, askBucketName, askNewBucket, authNeeded, bucketMenu, connectionMenu, conns, dialogs, driveMenu, findSignal, focusSoon, groupItems, groupMenu, mounts, moveToGroup, openConnection, openFavorite, openGroups, openHere, openSettings, openShell, picks, profiles, recents, saved, sectionMenu, setConnDialog, settings, sideHidden, sidePeek, syncState, term, toggleConnection, togglePin, toggleSidebar }: ShellSidebarProps) {
+export function ShellSidebar({ active, activeRef, askBucketName, askNewBucket, authNeeded, bucketMenu, connectionMenu, conns, dialogs, driveMenu, findSignal, focusSoon, groupItems, groupMenu, mounts, moveToGroup, openConnection, openFavorite, openGroups, openHere, openSettings, openShell, picks, profiles, recents, saved, sectionMenu, setConnDialog, settings, sideHidden, sidePeek, syncState, term, toggleConnection, togglePin, toggleSidebar, workspaces, onOpenWorkspace, onWorkspaceMenu, onDeleteWorkspace, projects, onOpenProject, openConnections, inUse, onProjectMenu, onNewProject, onOpenPlace, onRemovePlace }: ShellSidebarProps) {
   return (
     <>
       {/* folded away: only its button, by the window controls (⌥⌘F still brings it in over the panes to find a connection) */}
@@ -133,6 +145,18 @@ export function ShellSidebar({ active, activeRef, askBucketName, askNewBucket, a
             onMoveToGroup={(ids, g) => moveToGroup(saved.filter((x) => ids.includes(x.id)), g)}
             onMoveMenu={(ids, x, y) => dialogs.menu(x, y, groupItems(saved.filter((q) => ids.includes(q.id))))}
             onTogglePin={(ids) => void togglePin(ids)}
+            workspaces={workspaces}
+            onOpenWorkspace={onOpenWorkspace}
+            onWorkspaceMenu={onWorkspaceMenu}
+            onDeleteWorkspace={onDeleteWorkspace}
+            projects={projects}
+            onProjectMenu={onProjectMenu}
+            onOpenProject={onOpenProject}
+            onOpenManager={openConnections}
+            inUse={inUse}
+            onNewProject={onNewProject}
+            onOpenPlace={onOpenPlace}
+            onRemovePlace={onRemovePlace}
             findSignal={findSignal}
             findOnMount={sideHidden && sidePeek.byFind}
             onFindDone={() => {
